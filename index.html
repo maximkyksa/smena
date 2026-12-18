@@ -1,0 +1,79 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Смена • График врачей</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#192e42;font:16px system-ui,sans-serif}main,header{max-width:1440px;margin:auto;padding:0 4%}nav{background:white;border-bottom:1px solid #dde5eb}header,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{min-height:70px;padding-block:10px}strong{font-size:21px;letter-spacing:-.6px}i{margin-right:auto}svg{background:#087d76;border-radius:12px;padding:6px}button,input,select{font:500 14px system-ui;color:inherit;border:1px solid #d9e2ea;background:white;padding:10px 14px;border-radius:9px;cursor:pointer}button:hover{filter:brightness(.95)}.primary{background:#087d76;color:white;border-color:transparent}.muted,footer,small{color:#576d80;font-size:14px}h1{font-size:clamp(24px,3vw,32px);letter-spacing:-1px;margin:0 0 4px}.top{margin:26px 0 20px}.bar{margin:16px 0}.bar b{font-size:18px}.arrow{font-size:22px;line-height:19px;width:40px;padding:9px}.legend{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.tag{font-size:14px;background:var(--bg);color:var(--fg);padding:6px 11px;border-radius:8px}.tag:before{content:"";display:inline-block;width:9px;height:9px;background:var(--dot);border-radius:50%;margin-right:7px}
+.panel{background:white;border:1px solid #dae3e9;border-radius:16px;overflow:auto;box-shadow:0 4px 12px #24385605}.line{display:grid;grid-template-columns:96px 100px 1fr;min-width:890px;border-bottom:1px solid #dce4eb}.line:last-child{border:none}.day,.chair,.scale{display:flex;align-items:center;justify-content:center}.day{flex-direction:column;gap:2px;border-right:1px solid #e3e9ef;font-size:14px}.day b{font-size:18px}.now{background:#e0f6f2;color:#006e64}.chair,.scale{height:42px;font-size:14px;color:#52697e}.line.scale{display:grid}.scale{background:#f8fafc}.axis,.track{position:relative;margin-right:27px}.axis span{position:absolute;transform:translateX(-50%);top:11px;font-size:13px;color:#52697e}.track{background:linear-gradient(to right,#e4ebf0 1px,transparent 1px) 0 0 / calc(100% / 11) 100%;border-right:1px solid #e4ebf0;height:42px;cursor:crosshair}.track+.track,.chair+.chair{border-top:1px dashed #e1e8ed}.track:hover{background-color:#f0faf9}.shift{position:absolute;top:3px;height:35px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);color:var(--fg);border:0;border-left:4px solid var(--dot);font-weight:650;padding:0 7px;text-align:left;border-radius:6px;min-width:4px}.shift span{font-size:13px;font-weight:450;margin-left:8px}.demo{background:#fff3d9;color:#704813;padding:8px 14px;border-radius:12px;font-size:14px}footer{padding:16px 0 28px}dialog{border:0;border-radius:20px;width:min(420px,94vw);padding:24px;color:inherit}dialog::backdrop{background:#10294166}h2{margin:0 0 15px}label{display:block;font-size:14px;margin:12px 0;flex:1}input,select{width:100%;margin-top:4px;font-size:16px}select{appearance:none;background:linear-gradient(45deg,transparent 50%,#516978 50%) right 19px center/6px 6px no-repeat,linear-gradient(135deg,#516978 50%,transparent 50%) right 13px center/6px 6px no-repeat;padding-right:32px}#err,.danger{color:#b63838}#err{font-size:14px}#list button{display:block;width:100%;margin:6px 0;text-align:left}p{line-height:1.5}#hint{font-size:14px;color:#496175}
+@media(max-width:760px){main,header{padding-inline:12px}header button{padding:9px}.bar b{order:-1;width:100%}.top{margin-top:16px}.line{min-width:740px;grid-template-columns:62px 78px 1fr}.day{position:sticky;left:0;z-index:2;background:#f7fafc}.now{background:#e0f6f2}.chair{font-size:13px}.row{gap:7px}.axis span{font-size:12px}.shift{font-size:13px}.shift span{display:none}}
+@media print{button:not(.shift),nav,footer,#hint,.demo{display:none}.line{min-width:0}.panel{overflow:visible}main{padding:0}.shift{print-color-adjust:exact}@page{size:A4 landscape;margin:8mm}body{zoom:.85}}
+#people label{display:block;margin:8px 0}#people button{border:0;color:#a13442;padding:4px}#plus{color:#087d76;width:100%}.tag{overflow-wrap:anywhere}</style>
+<nav><header><svg width="38" height="38" viewBox="0 0 30 30"><path d="M15 5C5 0 1 7 6 16C8 20 7 27 10 27C13 27 12 17 15 17S17 27 20 27C23 27 22 20 24 16C29 7 25 0 15 5Z" stroke="white" stroke-width="2.2" fill="none"/></svg><strong>Смена</strong><i></i><button onclick="names()">Врачи</button><button onclick="more()">Меню</button></header></nav>
+<main><div class="row top"><div><h1>График врачей</h1><div class="muted">2 кресла · 10:00–21:00 · Минск</div></div><i></i><button class="primary" onclick="edit()">＋ Добавить смену</button></div>
+<div id="notice"></div>
+<div class="row bar"><button class="arrow" aria-label="Предыдущая неделя" onclick="move(-7)">‹</button><button class="arrow" aria-label="Следующая неделя" onclick="move(7)">›</button><button onclick="week=monday(today);draw()">Сегодня</button><b id="range"></b><i></i><button onclick="copyWeek()">Копировать на следующую неделю</button></div>
+<div class="legend" id="legend"></div><div class="panel" id="grid"></div>
+<footer><span id="hint">Нажмите на свободное время, чтобы добавить смену, или на смену, чтобы изменить её.</span><i></i><span id="status"></span></footer></main>
+<dialog id="modal"><form id="form"><div id="fields"></div><p id="err" role="alert"></p><div class="row"><button type="button" id="del" class="danger" hidden>Удалить</button><i></i><button type="button" onclick="modal.close()" id="cancel">Отмена</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id),modal=$('modal'),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Minsk'}),date=d=>new Date(d+'T12:00:00Z'),add=(d,n)=>new Date(+date(d)+86400000*n).toISOString().slice(0,10),monday=d=>add(d,-(date(d).getUTCDay()+6)%7),fmt=(d,o)=>date(d).toLocaleDateString('ru-RU',{timeZone:'UTC',...o}),time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),min=s=>+s.slice(0,2)*60 + +s.slice(3)
+let week=monday(today),key='smena.dental.v1',raw=null,db={docs:[1,2,3,4,5].map(n=>'Врач '+n),rows:[]},demo=false,real,blocked=false
+try{raw=localStorage.getItem(key);if(raw)db=JSON.parse(raw)}catch{blocked=true}
+const colors=['#d6f3eb #096154 #18a589','#e0ecff #24559c #528cec','#eee5ff #6537a0 #996ad9','#ffe8d5 #8d4615 #ec9149','#fce1ea #953556 #d66690'].map(s=>{let [a,b,c]=s.split(' ');return '--bg:'+a+';--fg:'+b+';--dot:'+c})
+function example(){
+if(demo){db=real;demo=false}else{real=db;demo=true;db={docs:['Иванова','Петров','Орлова','Ковалёв','Морозова'],rows:[]}
+for(let i=0;i<6;i++)for(let c=1;c<=2;c++)for(let j=0;j<2;j++){if(i===5&&j)continue;let a=j?930+i%3*30:600+(i+c)%3*30;db.rows.push({d:add(week,i),c,a,b:j?1260-(i+c)%3*30:870+(i+c)%2*30,v:(i+c*2+j)%5})}}
+draw()}
+function conflict(x,rows){return rows.find(y=>x.d===y.d&&x.a<y.b&&y.a<x.b&&(x.c===y.c||x.v===y.v))}
+function commit(next){
+if(!demo){try{if(blocked||localStorage.getItem(key)!==raw)throw Error();let s=JSON.stringify(next);localStorage.setItem(key,s);raw=s}catch{alert('Не удалось сохранить. Проверьте доступ к хранилищу и обновите страницу, если график менялся в другой вкладке.');return false}}
+db=next;modal.close();draw();return true}
+function move(n){week=add(week,n);draw()}
+function current(){return db.rows.filter(x=>x.d>=week&&x.d<add(week,7))}
+function draw(){
+$('notice').innerHTML=demo?'<div class="row demo">Пример · изменения временные<i></i><button onclick="example()">Вернуться к графику</button></div>':!db.rows.length?'<div class="row demo">График пока пуст. Укажите имена в разделе «Врачи».<i></i><button onclick="example()">Посмотреть пример</button></div>':''
+$('range').textContent=fmt(week,{day:'numeric',month:'long'})+' — '+fmt(add(week,6),{day:'numeric',month:'long',year:'numeric'})
+$('legend').innerHTML=db.docs.map((n,v)=>{let t=current().reduce((s,x)=>s+(x.v===v?x.b-x.a:0),0);return '<span class="tag" style="'+color(v)+'">'+esc(n)+' · '+Math.floor(t/60)+' ч'+(t%60?' '+t%60+' мин':'')+'</span>'}).join('')
+let h='<div class="line scale"><div>День</div><div>Кресло</div><div class="axis" style="height:42px">'+Array.from({length:12},(_,i)=>'<span style="left:'+i*100/11+'%">'+(10+i)+':00</span>').join('')+'</div></div>'
+for(let i=0;i<7;i++){let d=add(week,i);h+='<div class="line"><div class="day '+(d===today?'now':'')+'"><b>'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]+'</b>'+d.slice(8)+'.'+d.slice(5,7)+'</div><div><div class="chair">Кресло 1</div><div class="chair">Кресло 2</div></div><div>'
+for(let c=1;c<=2;c++){h+='<div class="track" onclick="slot(event,'+i+','+c+')">'
+db.rows.forEach((x,k)=>{if(x.d!==d||x.c!==c)return;let n=esc(db.docs[x.v]),t=time(x.a)+'–'+time(x.b);h+='<button class="shift" title="'+n+' '+t+'" onclick="event.stopPropagation();edit('+k+')" style="'+color(x.v)+';left:'+(x.a-600)/6.6+'%;width:'+(x.b-x.a)/6.6+'%;'+(x.b-x.a<60?'padding:0':'')+'">'+n+'<span>'+t+'</span></button>'});h+='</div>'}
+h+='</div></div>'}
+$('grid').innerHTML=h;$('status').textContent=demo?'Режим примера':blocked?'Хранилище недоступно':'Хранится в этом браузере'}
+function slot(e,i,c){let r=e.currentTarget.getBoundingClientRect();edit(-1,add(week,i),c,600+15*Math.floor((e.clientX-r.left)/r.width*44))}
+function popup(title,html,fn,button='Сохранить'){
+$('fields').innerHTML='<h2>'+title+'</h2>'+html;$('err').textContent='';$('del').hidden=true;$('save').hidden=!fn;$('save').textContent=button;$('cancel').textContent=fn?'Отмена':'Закрыть';$('form').onsubmit=e=>{e.preventDefault();fn?.()};modal.showModal()}
+function fail(s){$('err').textContent=s}
+function edit(k=-1,d=week===monday(today)?today:week,c=1,a=600){
+let x=db.rows[k]||{d,c,a,b:Math.min(1260,a+240,...db.rows.filter(y=>y.d===d&&y.c===c&&y.a>a).map(y=>y.a)),v:0}
+popup(k<0?'Новая смена':'Изменить смену','<label>Врач<select id="doctor">'+db.docs.map((n,i)=>'<option value="'+i+'" '+(i===x.v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><label>Кресло<select id="seat"><option>1</option><option '+(x.c===2?'selected':'')+'>2</option></select></label><label>Дата<input type="date" required id="day" value="'+x.d+'"></label><div class="row"><label>Начало<input type="time" required min="10:00" max="20:59" id="start" value="'+time(x.a)+'"></label><label>Окончание<input type="time" required min="10:01" max="21:00" id="end" value="'+time(x.b)+'"></label></div>',()=>{
+let y={d:$('day').value,c:+$('seat').value,v:+$('doctor').value,a:min($('start').value),b:min($('end').value)},rows=db.rows.filter((_,i)=>k!==i)
+if(y.a>=y.b)return fail('Окончание должно быть позже начала.')
+let z=conflict(y,rows);if(z)return fail((z.c===y.c?'Кресло занято':'Врач уже работает')+' с '+time(z.a)+' до '+time(z.b)+' · кресло '+z.c+' · '+db.docs[z.v])
+if(commit({...db,rows:[...rows,y]})){week=monday(y.d);draw()}})
+if(k>=0){$('del').hidden=false;$('del').onclick=()=>{if(confirm('Удалить эту смену?'))commit({...db,rows:db.rows.filter((_,i)=>i!==k)})}}}
+function color(i){
+let hue=(i*137+49)%360
+return colors[i]||'--bg:hsl('+hue+' 78% 92%);--fg:hsl('+hue+' 70% 25%);--dot:hsl('+hue+' 65% 45%)'
+}
+function validNames(docs){return Array.isArray(docs)&&docs.length>0&&docs.every(n=>typeof n==='string'&&n.trim()&&n.length<=45)&&new Set(docs.map(s=>s.trim().toLowerCase())).size===docs.length}
+function names(){
+popup('Врачи','<div id="people"></div><button type="button" id="plus">＋ Добавить врача</button><p class="muted">Изменение имени затронет все смены врача, включая прошедшие.</p>',()=>{
+let docs=Array.from($('people').querySelectorAll('input'),el=>el.value.trim())
+if(!validNames(docs))return fail('Заполните все имена. Для однофамильцев укажите инициалы.')
+commit({...db,docs})
+})
+function append(n,fresh){
+let label=document.createElement('label'),input=document.createElement('input')
+label.textContent='Врач '+($('people').children.length+1)
+input.value=n;input.maxLength=45;input.required=true;input.placeholder='Фамилия и имя'
+label.append(input);$('people').append(label)
+if(fresh){let remove=document.createElement('button');remove.type='button';remove.textContent='Убрать поле';remove.onclick=()=>{label.remove();Array.from($('people').children).forEach((e,i)=>e.firstChild.textContent='Врач '+(i+1))};label.append(remove);input.focus();$('save').scrollIntoView({block:'nearest'})}
+}
+db.docs.forEach(n=>append(n,false));$('plus').onclick=()=>append('',true)
+}
+function copyWeek(){let rows=current().map(x=>({...x,d:add(x.d,7)}));if(!rows.length)return alert('На этой неделе нет смен.');let x=rows.find(x=>conflict(x,db.rows));if(x)return alert('Пересечение '+fmt(x.d,{day:'numeric',month:'long'})+' в смене '+time(x.a)+'–'+time(x.b)+'. Ничего не скопировано.');if(confirm('Скопировать все смены на неделю с '+fmt(add(week,7),{month:'long',day:'numeric'})+'?')&&commit({...db,rows:db.rows.concat(rows)}))move(7)}
+function more(){popup('Меню','<div id="list"><button type="button" onclick="modal.close();window.print()">Печать недели / PDF</button><button type="button" onclick="modal.close();example()">'+(demo?'Вернуться к графику':'Посмотреть пример')+'</button>'+(demo?'':'<button type="button" onclick="backup()">Скачать резервную копию</button><label>Восстановить из копии<input type="file" accept=".json" onchange="restore(this.files[0])"></label><p class="muted">Данные сохраняются только в этом браузере. Перед очисткой данных сайта или сменой устройства скачайте копию.</p>')+'</div>')}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='smeny-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+async function restore(f){if(!f)return;try{let {docs,rows}=JSON.parse(await f.text());if(!validNames(docs)||!Array.isArray(rows))throw Error();let clean=[];for(let {d,c,v,a,b} of rows){let x={d,c,v,a,b};if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||add(d,0)!==d||![1,2].includes(c)||!Number.isInteger(v)||v<0||v>=docs.length||!Number.isInteger(a)||!Number.isInteger(b)||a<600||b>1260||a>=b||conflict(x,clean))throw Error();clean.push(x)}if(confirm('Заменить текущий график и имена данными из копии? Смен в копии: '+rows.length))commit({docs,rows:clean})}catch{fail('Не удалось прочитать копию. Проверьте файл и пересечения смен.')}}
+draw()
+</script></html>
+
