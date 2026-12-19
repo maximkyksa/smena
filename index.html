@@ -1,79 +1,225 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Смена • График врачей</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Смена • График смен</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#192e42;font:16px system-ui,sans-serif}main,header{max-width:1440px;margin:auto;padding:0 4%}nav{background:white;border-bottom:1px solid #dde5eb}header,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{min-height:70px;padding-block:10px}strong{font-size:21px;letter-spacing:-.6px}i{margin-right:auto}svg{background:#087d76;border-radius:12px;padding:6px}button,input,select{font:500 14px system-ui;color:inherit;border:1px solid #d9e2ea;background:white;padding:10px 14px;border-radius:9px;cursor:pointer}button:hover{filter:brightness(.95)}.primary{background:#087d76;color:white;border-color:transparent}.muted,footer,small{color:#576d80;font-size:14px}h1{font-size:clamp(24px,3vw,32px);letter-spacing:-1px;margin:0 0 4px}.top{margin:26px 0 20px}.bar{margin:16px 0}.bar b{font-size:18px}.arrow{font-size:22px;line-height:19px;width:40px;padding:9px}.legend{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.tag{font-size:14px;background:var(--bg);color:var(--fg);padding:6px 11px;border-radius:8px}.tag:before{content:"";display:inline-block;width:9px;height:9px;background:var(--dot);border-radius:50%;margin-right:7px}
-.panel{background:white;border:1px solid #dae3e9;border-radius:16px;overflow:auto;box-shadow:0 4px 12px #24385605}.line{display:grid;grid-template-columns:96px 100px 1fr;min-width:890px;border-bottom:1px solid #dce4eb}.line:last-child{border:none}.day,.chair,.scale{display:flex;align-items:center;justify-content:center}.day{flex-direction:column;gap:2px;border-right:1px solid #e3e9ef;font-size:14px}.day b{font-size:18px}.now{background:#e0f6f2;color:#006e64}.chair,.scale{height:42px;font-size:14px;color:#52697e}.line.scale{display:grid}.scale{background:#f8fafc}.axis,.track{position:relative;margin-right:27px}.axis span{position:absolute;transform:translateX(-50%);top:11px;font-size:13px;color:#52697e}.track{background:linear-gradient(to right,#e4ebf0 1px,transparent 1px) 0 0 / calc(100% / 11) 100%;border-right:1px solid #e4ebf0;height:42px;cursor:crosshair}.track+.track,.chair+.chair{border-top:1px dashed #e1e8ed}.track:hover{background-color:#f0faf9}.shift{position:absolute;top:3px;height:35px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);color:var(--fg);border:0;border-left:4px solid var(--dot);font-weight:650;padding:0 7px;text-align:left;border-radius:6px;min-width:4px}.shift span{font-size:13px;font-weight:450;margin-left:8px}.demo{background:#fff3d9;color:#704813;padding:8px 14px;border-radius:12px;font-size:14px}footer{padding:16px 0 28px}dialog{border:0;border-radius:20px;width:min(420px,94vw);padding:24px;color:inherit}dialog::backdrop{background:#10294166}h2{margin:0 0 15px}label{display:block;font-size:14px;margin:12px 0;flex:1}input,select{width:100%;margin-top:4px;font-size:16px}select{appearance:none;background:linear-gradient(45deg,transparent 50%,#516978 50%) right 19px center/6px 6px no-repeat,linear-gradient(135deg,#516978 50%,transparent 50%) right 13px center/6px 6px no-repeat;padding-right:32px}#err,.danger{color:#b63838}#err{font-size:14px}#list button{display:block;width:100%;margin:6px 0;text-align:left}p{line-height:1.5}#hint{font-size:14px;color:#496175}
-@media(max-width:760px){main,header{padding-inline:12px}header button{padding:9px}.bar b{order:-1;width:100%}.top{margin-top:16px}.line{min-width:740px;grid-template-columns:62px 78px 1fr}.day{position:sticky;left:0;z-index:2;background:#f7fafc}.now{background:#e0f6f2}.chair{font-size:13px}.row{gap:7px}.axis span{font-size:12px}.shift{font-size:13px}.shift span{display:none}}
-@media print{button:not(.shift),nav,footer,#hint,.demo{display:none}.line{min-width:0}.panel{overflow:visible}main{padding:0}.shift{print-color-adjust:exact}@page{size:A4 landscape;margin:8mm}body{zoom:.85}}
-#people label{display:block;margin:8px 0}#people button{border:0;color:#a13442;padding:4px}#plus{color:#087d76;width:100%}.tag{overflow-wrap:anywhere}</style>
-<nav><header><svg width="38" height="38" viewBox="0 0 30 30"><path d="M15 5C5 0 1 7 6 16C8 20 7 27 10 27C13 27 12 17 15 17S17 27 20 27C23 27 22 20 24 16C29 7 25 0 15 5Z" stroke="white" stroke-width="2.2" fill="none"/></svg><strong>Смена</strong><i></i><button onclick="names()">Врачи</button><button onclick="more()">Меню</button></header></nav>
-<main><div class="row top"><div><h1>График врачей</h1><div class="muted">2 кресла · 10:00–21:00 · Минск</div></div><i></i><button class="primary" onclick="edit()">＋ Добавить смену</button></div>
+.panel{background:white;border:1px solid #dae3e9;border-radius:16px;overflow:auto;box-shadow:0 4px 12px #24385605}dialog{border:0;border-radius:20px;width:min(420px,94vw);padding:24px;color:inherit}dialog::backdrop{background:#10294166}h2{margin:0 0 15px}label{display:block;font-size:14px;margin:12px 0;flex:1}input,select{width:100%;margin-top:4px;font-size:16px}select{appearance:none;background:linear-gradient(45deg,transparent 50%,#516978 50%) right 19px center/6px 6px no-repeat,linear-gradient(135deg,#516978 50%,transparent 50%) right 13px center/6px 6px no-repeat;padding-right:32px}#err,.danger{color:#b63838}#err{font-size:14px}#list button{display:block;width:100%;margin:6px 0;text-align:left}p{line-height:1.5}#hint{font-size:14px;color:#496175}
+
+#people label{display:block;margin:8px 0}#people button{border:0;color:#a13442;padding:4px}#plus{color:#087d76;width:100%}.tag{overflow-wrap:anywhere}
+.views{display:flex;background:#e3ebf0;border-radius:11px;padding:4px}.views button{background:transparent;border:0;padding:8px 16px;color:#496175}.views [aria-pressed=true]{background:white;box-shadow:0 1px 4px #19364b21;color:#076d66;font-weight:700}
+#range:first-letter{text-transform:uppercase}
+.board{display:grid;grid-template-columns:62px repeat(var(--days),minmax(0,1fr));padding-bottom:15px;--hour:56px}
+.week{min-width:1020px}.single{--hour:74px;grid-template-columns:60px minmax(0,1fr)}
+.head,.corner{height:72px;background:#f7f9fc;border-bottom:1px solid #d5e0e8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px}
+.head,.lanes{border-left:1px solid #d2dfe8}.head button{border:none;background:none;padding:4px 9px;font-size:16px;font-weight:650}.head button:hover{background:#e5edf3}.head.selected{background:#e0f4ef;color:#06665e}.head.today button{background:#087d76;color:white}
+.lanes,.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.seats{text-align:center;font-size:13px;color:#52697e}.single .seats{font-size:16px;font-weight:600}
+.corner,.hours{color:#587085;font-size:13px;position:sticky;left:0;z-index:2;background:#f7f9fc}.hours{position:relative;position:sticky;height:calc(11 * var(--hour))}.hours span{position:absolute;right:9px;transform:translateY(-50%)}.hours span:first-child{transform:none}
+.lane{position:relative;cursor:crosshair;background:linear-gradient(to bottom,#dfe8ef 1px,transparent 1px,transparent 50%,#f0f4f7 50%,#f0f4f7 calc(50% + 1px),transparent calc(50% + 1px)) 0 0/100% var(--hour);border-bottom:1px solid #dde6ee}.lane+.lane{border-left:1px dashed #d6e0e8}.lane:hover{background-color:#f5fbfa}
+.event{position:absolute;left:2px;right:2px;background:var(--bg);color:var(--fg);border:0;border-top:3px solid var(--dot);padding:3px 4px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;overflow:hidden;min-height:4px;gap:5px;border-radius:6px;line-height:1.25}
+.event b{overflow-wrap:anywhere;max-width:100%}.event span{font-size:13px}.event.tiny{padding:0 3px;gap:0}.tiny b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.single .event:not(.tiny){padding:9px;font-size:17px}.single .event span{font-size:14px}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.weekday{padding:11px;background:#f7f9fc;text-align:center;color:#52697e;font-size:14px}.cell{min-height:100px;border:0;border-top:1px solid #dfe7ee;border-right:1px solid #dfe7ee;border-radius:0;display:flex;flex-direction:column;align-items:flex-start;padding:10px;gap:5px}.cell b{font-size:16px;padding:3px 6px}.cell.today b{background:#087d76;color:white;border-radius:7px}.cell.selected{box-shadow:inset 0 0 0 2px #19958b}.outside{color:#8595a5;background:#f8fafc}.load{height:5px;width:100%;background:#e7edf2;border-radius:5px;overflow:hidden}.load em{display:block;height:100%;background:#2fa99b}.cell small{font-size:13px}.short{display:none}
+#details{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#details button{background:var(--bg);color:var(--fg);border:0;text-align:left;overflow-wrap:anywhere}
+@media(max-width:760px){main,header{padding-inline:10px}header button{padding:9px}.bar b{order:-1;width:100%}.top{margin-top:15px}.row{gap:7px}.views{width:100%}.views button{flex:1}.cell{padding:4px;min-height:72px;font-size:12px;align-items:center}.long,.cell small{display:none}.short{display:block}.weekday{padding:8px 0}.single{grid-template-columns:49px 1fr}.single .event:not(.tiny){padding:5px;font-size:14px}.hours span{right:4px}.seats{font-size:12px}.single .seats{font-size:14px}.bar{margin:12px 0}}
+@media print{button:not(.event,.cell,.head button),nav,footer,#hint,.demo,.views,#details{display:none!important}.panel{overflow:visible}main{padding:0}.board{--hour:49px}.week{min-width:0}*{print-color-adjust:exact}@page{size:A4 landscape;margin:8mm}body{zoom:.85}.cell{min-height:88px}}
+
+.roles{display:flex;gap:4px;flex-wrap:wrap}.roles [aria-pressed=true]{background:#d6f3eb;color:#075851;border-color:#75c5b8}.event .aid{font-size:13px;overflow-wrap:anywhere;border-top:1px solid #0002;padding-top:3px;width:100%}.week .event span{font-size:12px;overflow-wrap:anywhere}.week .event{font-size:13px}.week{min-width:1160px}.event b{word-break:normal}.event:hover{z-index:3;min-height:max-content;box-shadow:0 3px 12px #0002}.roles button{padding:8px 10px}#paper{display:none}#store{font-size:13px}#fields select{min-height:43px}#fields label{min-width:0}dialog{max-height:95dvh}header button{padding:8px 10px}
+@media(max-width:600px){.roles button{font-size:13px;padding:7px 6px}header{gap:5px}header button{padding:7px;font-size:13px}header strong{font-size:16px}header svg{display:none}.top>div{width:100%}.top i{display:none}.views button{padding:7px}.top button{flex:1;padding:11px 4px}.event .aid{font-size:12px}}
+@media print{@page{size:A4 portrait;margin:12mm}body{zoom:1;background:white;color:#132d41}nav,main,dialog{display:none!important}#paper{display:block}table{border-collapse:collapse;width:100%;font-size:10pt;table-layout:fixed}td,th{padding:7px 5px;text-align:left;border-bottom:1px solid #bcccd2;overflow-wrap:anywhere}th{color:white;background:#126861}tr{break-inside:avoid}tr:nth-child(even){background:#eff6f6}thead{display:table-header-group}#paper h1{font-size:18pt}#paper p{font-size:11pt}#paper h3{break-after:avoid}}
+</style>
+<nav><header><svg width="38" height="38" viewBox="0 0 30 30"><path d="M15 5C5 0 1 7 6 16C8 20 7 27 10 27C13 27 12 17 15 17S17 27 20 27C23 27 22 20 24 16C29 7 25 0 15 5Z" stroke="white" stroke-width="2.2" fill="none"/></svg><strong>Смена</strong><i></i><button onclick="names()">Врачи</button><button onclick="names(true)">Ассистенты</button><button onclick="more()">Меню</button></header></nav>
+<main><div class="row top"><div><h1>График смен</h1><div class="muted">2 кресла · 10:00–21:00 · Минск</div></div><i></i><button onclick="printing()">Печать / PDF</button><button class="primary" onclick="edit()">＋ Добавить смену</button></div>
 <div id="notice"></div>
-<div class="row bar"><button class="arrow" aria-label="Предыдущая неделя" onclick="move(-7)">‹</button><button class="arrow" aria-label="Следующая неделя" onclick="move(7)">›</button><button onclick="week=monday(today);draw()">Сегодня</button><b id="range"></b><i></i><button onclick="copyWeek()">Копировать на следующую неделю</button></div>
-<div class="legend" id="legend"></div><div class="panel" id="grid"></div>
-<footer><span id="hint">Нажмите на свободное время, чтобы добавить смену, или на смену, чтобы изменить её.</span><i></i><span id="status"></span></footer></main>
+<div class="row bar"><div class="views"><button onclick="view('day')">День</button><button onclick="view('week')">Неделя</button><button onclick="view('month')">Месяц</button></div><button class="arrow" aria-label="Назад" onclick="step(-1)">‹</button><button class="arrow" aria-label="Вперёд" onclick="step(1)">›</button><button onclick="pick(today)">Сегодня</button><b id="range"></b><i></i><button id="copy" onclick="copyWeek()">Копировать на следующую неделю</button></div>
+<div class="row"><div class="roles"><button onclick="filterBy(1)">Врачи</button><button onclick="filterBy(2)">Ассистенты</button><button onclick="filterBy(0)">Врачи и ассистенты</button></div><i></i><span class="muted" id="store"></span></div><div class="legend" id="legend"></div><div class="panel" id="grid"></div>
+<div id="details"></div><footer><span id="hint">Нажмите на свободное время, чтобы добавить смену, или на смену, чтобы изменить её.</span><i></i><span id="status"></span></footer></main><section id="paper"></section>
 <dialog id="modal"><form id="form"><div id="fields"></div><p id="err" role="alert"></p><div class="row"><button type="button" id="del" class="danger" hidden>Удалить</button><i></i><button type="button" onclick="modal.close()" id="cancel">Отмена</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
 <script>
 const $=id=>document.getElementById(id),modal=$('modal'),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Minsk'}),date=d=>new Date(d+'T12:00:00Z'),add=(d,n)=>new Date(+date(d)+86400000*n).toISOString().slice(0,10),monday=d=>add(d,-(date(d).getUTCDay()+6)%7),fmt=(d,o)=>date(d).toLocaleDateString('ru-RU',{timeZone:'UTC',...o}),time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),min=s=>+s.slice(0,2)*60 + +s.slice(3)
-let week=monday(today),key='smena.dental.v1',raw=null,db={docs:[1,2,3,4,5].map(n=>'Врач '+n),rows:[]},demo=false,real,blocked=false
+let selected=today,mode='week',week=monday(today),key='smena.dental.v1',raw=null,db={docs:[1,2,3,4,5].map(n=>'Врач '+n),rows:[]},demo=false,real,blocked=false
 try{raw=localStorage.getItem(key);if(raw)db=JSON.parse(raw)}catch{blocked=true}
+let role=0,base=null,dbStatus='Открываем базу…'
+db.aids??=[]
+function normal(data){return {...data,aids:data.aids||[],rows:data.rows.map(x=>({...x,h:x.h??-1}))}}
+db=normal(db)
+function message(s){dbStatus=s;$('store').textContent=demo?'Пробные изменения не сохраняются':s}
+function snapshot(s){
+if(!base)return
+try{
+let tx=base.transaction('versions','readwrite'),st=tx.objectStore('versions')
+st.put({s,at:Date.now()})
+let keys=st.getAllKeys()
+keys.onsuccess=()=>keys.result.slice(0,-30).forEach(id=>st.delete(id))
+tx.oncomplete=()=>message('Сохранено на этом устройстве')
+tx.onabort=()=>message('Сохранено в браузере без истории')
+}catch{message('Сохранено в браузере без истории')}
+}
+function init(){
+try{
+let req=indexedDB.open('smena-dental',1)
+req.onupgradeneeded=()=>req.result.createObjectStore('versions',{autoIncrement:true})
+req.onerror=()=>message('Локальное хранение без истории')
+req.onsuccess=()=>{
+base=req.result
+let last=base.transaction('versions').objectStore('versions').openCursor(null,'prev')
+last.onsuccess=()=>{
+let item=last.result?.value
+if(!raw&&item&&!blocked&&!demo){db=normal(JSON.parse(item.s));try{localStorage.setItem(key,item.s);raw=item.s}catch{blocked=true}draw()}
+if(raw&&item?.s!==raw)snapshot(raw)
+else message(blocked?'Сохранение недоступно':'База на этом устройстве')
+}
+}
+}catch{message('Локальное хранение без истории')}
+}
+function versions(){
+if(!base)return alert('История недоступна в этом браузере.')
+let q=base.transaction('versions').objectStore('versions').getAll()
+q.onsuccess=()=>{
+let list=q.result.reverse()
+popup('История сохранений','<div id="list">'+(list.map(({at,s},i)=>'<button type="button" data-version="'+i+'">'+new Date(at).toLocaleString('ru-RU',{timeZone:'Europe/Minsk'})+' · смен: '+JSON.parse(s).rows.length+'</button>').join('')||'Сохранений пока нет.')+'</div>')
+$('list').onclick=e=>{let v=list[e.target.dataset.version];if(v)restore(new Blob([v.s]))}
+}
+}
 const colors=['#d6f3eb #096154 #18a589','#e0ecff #24559c #528cec','#eee5ff #6537a0 #996ad9','#ffe8d5 #8d4615 #ec9149','#fce1ea #953556 #d66690'].map(s=>{let [a,b,c]=s.split(' ');return '--bg:'+a+';--fg:'+b+';--dot:'+c})
 function example(){
-if(demo){db=real;demo=false}else{real=db;demo=true;db={docs:['Иванова','Петров','Орлова','Ковалёв','Морозова'],rows:[]}
-for(let i=0;i<6;i++)for(let c=1;c<=2;c++)for(let j=0;j<2;j++){if(i===5&&j)continue;let a=j?930+i%3*30:600+(i+c)%3*30;db.rows.push({d:add(week,i),c,a,b:j?1260-(i+c)%3*30:870+(i+c)%2*30,v:(i+c*2+j)%5})}}
+if(demo){db=real;demo=false}else{real=db;demo=true;db={aids:['Волкова','Ким','Соколова','Жук'],docs:['Иванова','Петров','Орлова','Ковалёв','Морозова'],rows:[]}
+for(let i=0;i<6;i++)for(let c=1;c<=2;c++)for(let j=0;j<2;j++){if(i===5&&j)continue;let a=j?930+i%3*30:600+(i+c)%3*30;db.rows.push({d:add(week,i),c,a,b:j?1260-(i+c)%3*30:870+(i+c)%2*30,v:(i+c*2+j)%5,h:(c-1)*2+j})}}
 draw()}
-function conflict(x,rows){return rows.find(y=>x.d===y.d&&x.a<y.b&&y.a<x.b&&(x.c===y.c||x.v===y.v))}
+function conflict(x,rows){return rows.find(y=>x.d===y.d&&x.a<y.b&&y.a<x.b&&((x.v>=0&&y.v>=0&&(x.c===y.c||x.v===y.v))||(x.h>=0&&y.h>=0&&(x.c===y.c||x.h===y.h))))}
 function commit(next){
-if(!demo){try{if(blocked||localStorage.getItem(key)!==raw)throw Error();let s=JSON.stringify(next);localStorage.setItem(key,s);raw=s}catch{alert('Не удалось сохранить. Проверьте доступ к хранилищу и обновите страницу, если график менялся в другой вкладке.');return false}}
+if(!demo){try{if(blocked||localStorage.getItem(key)!==raw)throw Error();let s=JSON.stringify(next);localStorage.setItem(key,s);raw=s;snapshot(s)}catch{alert('Не удалось сохранить. Проверьте доступ к хранилищу и обновите страницу, если график менялся в другой вкладке.');return false}}
 db=next;modal.close();draw();return true}
-function move(n){week=add(week,n);draw()}
+const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],first=d=>d.slice(0,7)+'-01',next=d=>first(add(first(d),32)),duration=t=>Math.floor(t/60)+' ч'+(t%60?' '+t%60+' мин':'')
+function pick(d){selected=d;week=monday(d);draw()}
+function view(m,d=selected){mode=m;pick(d);$('grid').scrollLeft=0}
+function step(n){
+if(mode!=='month')return pick(add(selected,n*(mode==='week'?7:1)))
+let f=n>0?next(selected):first(add(first(selected),-1))
+pick(add(f,Math.min(+selected.slice(-2),+add(next(f),-1).slice(-2))-1))
+}
 function current(){return db.rows.filter(x=>x.d>=week&&x.d<add(week,7))}
+function filterBy(v){role=v;draw()}
+const visible=x=>role===1?x.v>=0:role===2?x.h>=0:true
+function period(){return db.rows.filter(x=>visible(x)&&(mode==='day'?x.d===selected:mode==='week'?x.d>=week&&x.d<add(week,7):first(x.d)===first(selected))).sort((a,b)=>a.d.localeCompare(b.d)||a.a-b.a||a.c-b.c)}
+function who(x){return [role!==2&&x.v>=0?db.docs[x.v]:'',role!==1&&x.h>=0?'Асс. '+db.aids[x.h]:''].filter(Boolean).join(' · ')}
+function tint(x){return color(role===2||x.v<0?x.h+7:x.v)}
+function onDate(d){return db.rows.filter(x=>x.d===d&&visible(x)).sort((a,b)=>a.a-b.a||a.c-b.c)}
+function openDay(d){view('day',d)}
+function cls(d){return (d===today?' today':'')+(d===selected?' selected':'')}
+function monthGrid(){
+let f=first(selected),start=monday(f),end=add(monday(add(next(f),-1)),7)
+let h='<div class="month">'+days.map(n=>'<div class="weekday">'+n+'</div>').join('')
+for(let d=start;d<end;d=add(d,1)){
+let rows=onDate(d),n=rows.length,t=[1,2].reduce((s,c)=>{let end=600;for(let x of rows.filter(x=>x.c===c)){s+=Math.max(0,x.b-Math.max(end,x.a));end=Math.max(end,x.b)}return s},0),label=n+' '+(n%10===1&&n%100!==11?'смена':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'смены':'смен')
+h+='<button class="cell'+cls(d)+(first(d)===f?'':' outside')+'" data-date="'+d+'" title="'+fmt(d,{day:'numeric',month:'long'})+' · '+label+' · '+duration(t)+'"><b>'+Number(d.slice(-2))+'</b>'+(n?'<span class="long">'+label+'</span><span class="short">'+n+'</span><div class="load"><em style="width:'+t/13.2+'%"></em></div><small>'+duration(t)+'</small>':'')+'</button>'
+}
+return h+'</div>'
+}
+function timeline(single){
+let dates=single?[selected]:days.map((_,i)=>add(week,i)),h='<div class="board '+(single?'single':'week')+'" style="--days:'+dates.length+'"><div class="corner">Время</div>'
+for(let [i,d] of dates.entries()){
+h+='<div class="head'+cls(d)+'">'+(single?'':'<button data-date="'+d+'">'+days[i]+' '+d.slice(-2)+'.'+d.slice(5,7)+'</button>')+'<div class="seats"><span>Кресло 1</span><span>Кресло 2</span></div></div>'
+}
+h+='<div class="hours">'+Array.from({length:12},(_,i)=>'<span style="top:'+100*i/11+'%">'+time(600+i*60)+'</span>').join('')+'</div>'
+for(let d of dates){
+h+='<div class="lanes">'
+for(let c=1;c<=2;c++){
+h+='<div class="lane" data-day="'+d+'" data-seat="'+c+'">'
+let shifts=onDate(d).filter(x=>x.c===c)
+let edges=[...new Set(shifts.flatMap(x=>[x.a,x.b]))].sort((a,b)=>a-b)
+for(let i=0;i<edges.length-1;i++){
+let start=edges[i],end=edges[i+1],active=shifts.filter(x=>x.a<=start&&x.b>=end)
+if(!active.length)continue
+let x=active.find(y=>y.v>=0)||active[0],helper=active.find(y=>y.h>=0)
+let n=role===2||x.v<0?'Асс. '+esc(db.aids[helper.h]):esc(db.docs[x.v]),t=time(start)+'–'+time(end),len=end-start
+let second=role===0&&x.v>=0&&helper?'<span class="aid">Асс. '+esc(db.aids[helper.h])+'</span>':''
+let ids=active.map(y=>db.rows.indexOf(y))
+h+='<button class="event'+(len<55?' tiny':'')+'" title="'+esc(active.map(who).join(' · '))+' · '+t+' · Кресло '+c+'" onclick="chooseShift(['+ids+'])" style="'+tint(x)+';top:'+(start-600)/6.6+'%;height:calc('+len/6.6+'% - 2px)"><b>'+n+'</b>'+second+'<span>'+t+'</span>'+(single?'<span>'+duration(len)+' · Кресло '+c+'</span>':'')+'</button>'
+}
+h+='</div>'
+}
+h+='</div>'
+}
+return h+'</div>'
+}
+$('grid').onclick=e=>{
+let target=e.target.closest('[data-date]')
+if(target)return openDay(target.dataset.date)
+let el=e.target
+if(!el.classList.contains('lane'))return
+let r=el.getBoundingClientRect(),a=600+15*Math.min(43,Math.floor((e.clientY-r.top)/r.height*44))
+edit(-1,el.dataset.day,+el.dataset.seat,a)
+}
 function draw(){
-$('notice').innerHTML=demo?'<div class="row demo">Пример · изменения временные<i></i><button onclick="example()">Вернуться к графику</button></div>':!db.rows.length?'<div class="row demo">График пока пуст. Укажите имена в разделе «Врачи».<i></i><button onclick="example()">Посмотреть пример</button></div>':''
-$('range').textContent=fmt(week,{day:'numeric',month:'long'})+' — '+fmt(add(week,6),{day:'numeric',month:'long',year:'numeric'})
-$('legend').innerHTML=db.docs.map((n,v)=>{let t=current().reduce((s,x)=>s+(x.v===v?x.b-x.a:0),0);return '<span class="tag" style="'+color(v)+'">'+esc(n)+' · '+Math.floor(t/60)+' ч'+(t%60?' '+t%60+' мин':'')+'</span>'}).join('')
-let h='<div class="line scale"><div>День</div><div>Кресло</div><div class="axis" style="height:42px">'+Array.from({length:12},(_,i)=>'<span style="left:'+i*100/11+'%">'+(10+i)+':00</span>').join('')+'</div></div>'
-for(let i=0;i<7;i++){let d=add(week,i);h+='<div class="line"><div class="day '+(d===today?'now':'')+'"><b>'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]+'</b>'+d.slice(8)+'.'+d.slice(5,7)+'</div><div><div class="chair">Кресло 1</div><div class="chair">Кресло 2</div></div><div>'
-for(let c=1;c<=2;c++){h+='<div class="track" onclick="slot(event,'+i+','+c+')">'
-db.rows.forEach((x,k)=>{if(x.d!==d||x.c!==c)return;let n=esc(db.docs[x.v]),t=time(x.a)+'–'+time(x.b);h+='<button class="shift" title="'+n+' '+t+'" onclick="event.stopPropagation();edit('+k+')" style="'+color(x.v)+';left:'+(x.a-600)/6.6+'%;width:'+(x.b-x.a)/6.6+'%;'+(x.b-x.a<60?'padding:0':'')+'">'+n+'<span>'+t+'</span></button>'});h+='</div>'}
-h+='</div></div>'}
-$('grid').innerHTML=h;$('status').textContent=demo?'Режим примера':blocked?'Хранилище недоступно':'Хранится в этом браузере'}
-function slot(e,i,c){let r=e.currentTarget.getBoundingClientRect();edit(-1,add(week,i),c,600+15*Math.floor((e.clientX-r.left)/r.width*44))}
+$('notice').innerHTML=demo?'<div class="row demo">Пример · изменения временные<i></i><button onclick="example()">Вернуться к графику</button></div>':!db.rows.length?'<div class="row demo">Укажите имена в разделах «Врачи» и «Ассистенты» или добавьте первую смену.<i></i><button onclick="example()">Посмотреть пример</button></div>':''
+let single=mode==='day',month=mode==='month',rows=period()
+message(dbStatus)
+document.querySelectorAll('.roles button').forEach((b,i)=>b.setAttribute('aria-pressed',role===[1,2,0][i]))
+document.querySelectorAll('.views button').forEach((b,i)=>b.setAttribute('aria-pressed',mode===['day','week','month'][i]))
+$('copy').hidden=mode!=='week'
+$('range').textContent=single?fmt(selected,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):month?fmt(selected,{month:'long',year:'numeric'}):fmt(week,{day:'numeric',month:'long'})+' — '+fmt(add(week,6),{day:'numeric',month:'long',year:'numeric'})
+$('legend').innerHTML=month?'':[['v',db.docs],['h',db.aids]].map(([k,arr],i)=>role&&role!==i+1?'':arr.map((n,v)=>'<span class="tag" style="'+color(v+(i?7:0))+'">'+(i?'Асс. ':'')+esc(n)+' · '+duration(rows.reduce((s,x)=>s+(x[k]===v?x.b-x.a:0),0))+'</span>').join('')).join('')
+$('grid').innerHTML=month?monthGrid():timeline(single)
+$('details').innerHTML=single?rows.map(x=>'<button style="'+tint(x)+'" onclick="edit('+db.rows.indexOf(x)+')">'+time(x.a)+'–'+time(x.b)+' · '+esc(who(x))+' · Кресло '+x.c+' · '+duration(x.b-x.a)+'</button>').join(''):''
+$('hint').textContent=month?'Число смен и часы по двум креслам. Полоска показывает загрузку. Выберите дату, чтобы открыть день.':single?'Нажмите на свободное время для новой смены или на существующую смену для правки.':'Нажмите на дату, чтобы открыть день, или на свободное время, чтобы добавить смену.'
+$('status').textContent=demo?'Режим примера':blocked?'Хранилище недоступно':'Хранится в этом браузере'}
 function popup(title,html,fn,button='Сохранить'){
 $('fields').innerHTML='<h2>'+title+'</h2>'+html;$('err').textContent='';$('del').hidden=true;$('save').hidden=!fn;$('save').textContent=button;$('cancel').textContent=fn?'Отмена':'Закрыть';$('form').onsubmit=e=>{e.preventDefault();fn?.()};modal.showModal()}
 function fail(s){$('err').textContent=s}
-function edit(k=-1,d=week===monday(today)?today:week,c=1,a=600){
-let x=db.rows[k]||{d,c,a,b:Math.min(1260,a+240,...db.rows.filter(y=>y.d===d&&y.c===c&&y.a>a).map(y=>y.a)),v:0}
-popup(k<0?'Новая смена':'Изменить смену','<label>Врач<select id="doctor">'+db.docs.map((n,i)=>'<option value="'+i+'" '+(i===x.v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><label>Кресло<select id="seat"><option>1</option><option '+(x.c===2?'selected':'')+'>2</option></select></label><label>Дата<input type="date" required id="day" value="'+x.d+'"></label><div class="row"><label>Начало<input type="time" required min="10:00" max="20:59" id="start" value="'+time(x.a)+'"></label><label>Окончание<input type="time" required min="10:01" max="21:00" id="end" value="'+time(x.b)+'"></label></div>',()=>{
-let y={d:$('day').value,c:+$('seat').value,v:+$('doctor').value,a:min($('start').value),b:min($('end').value)},rows=db.rows.filter((_,i)=>k!==i)
+function chooseShift(ids){
+if(ids.length===1)return edit(ids[0])
+popup('Выберите смену','<div id="list">'+ids.map(k=>{let x=db.rows[k];return '<button type="button" onclick="edit('+k+')">'+esc(who(x))+' · '+time(x.a)+'–'+time(x.b)+'</button>'}).join('')+'</div>')
+}
+function edit(k=-1,d=selected,c=1,a=600){
+let x=db.rows[k]||{d,c,a,b:Math.min(1260,a+240,...db.rows.filter(y=>y.d===d&&y.c===c&&y.a>a&&visible(y)).map(y=>y.a)),v:role===2?-1:0,h:role===2&&db.aids.length?0:-1}
+let select=(title,id,arr,val)=>'<label>'+title+'<select id="'+id+'"><option value="-1">Не назначен</option>'+arr.map((n,i)=>'<option value="'+i+'" '+(i===val?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'
+popup(k<0?'Новая смена':'Изменить смену',select('Врач','doctor',db.docs,x.v)+select('Ассистент','helper',db.aids,x.h)+'<label id="newAid" hidden>Имя нового ассистента<input id="aidName" maxlength="45"></label><small>Можно выбрать одного сотрудника или пару. Для разного времени создайте две отдельные смены.</small><div class="row"><label>Кресло<select id="seat"><option>1</option><option '+(x.c===2?'selected':'')+'>2</option></select></label><label style="flex:1.7">Дата<input type="date" required id="day" value="'+x.d+'"></label></div><div class="row"><label>Начало<input type="time" required min="10:00" max="20:59" id="start" value="'+time(x.a)+'"></label><label>Окончание<input type="time" required min="10:01" max="21:00" id="end" value="'+time(x.b)+'"></label></div>',()=>{
+let aids=db.aids.slice(),h=+$('helper').value
+if(h===-2){h=aids.length;aids.push($('aidName').value.trim());if(!validNames(aids))return fail('Введите новое имя ассистента или выберите его из списка.')}
+let y={d:$('day').value,c:+$('seat').value,v:+$('doctor').value,h,a:min($('start').value),b:min($('end').value)},rows=db.rows.filter((_,i)=>k!==i)
+if(y.v<0&&h<0)return fail('Выберите врача или ассистента.')
 if(y.a>=y.b)return fail('Окончание должно быть позже начала.')
-let z=conflict(y,rows);if(z)return fail((z.c===y.c?'Кресло занято':'Врач уже работает')+' с '+time(z.a)+' до '+time(z.b)+' · кресло '+z.c+' · '+db.docs[z.v])
-if(commit({...db,rows:[...rows,y]})){week=monday(y.d);draw()}})
-if(k>=0){$('del').hidden=false;$('del').onclick=()=>{if(confirm('Удалить эту смену?'))commit({...db,rows:db.rows.filter((_,i)=>i!==k)})}}}
+let z=conflict(y,rows);if(z)return fail((y.v>=0&&z.v>=0&&(y.c===z.c||y.v===z.v)?'Врач уже назначен':'Ассистент уже назначен')+' с '+time(z.a)+' до '+time(z.b)+' · кресло '+z.c+' · '+[db.docs[z.v],db.aids[z.h]].filter(Boolean).join(', '))
+if(commit({...db,aids,rows:[...rows,y]})){if(!visible(y))role=0;pick(y.d)}})
+$('helper').add(new Option('＋ Новый ассистент','-2'))
+$('helper').onchange=()=>$('newAid').hidden=$('helper').value!=='-2'
+if(k<0&&role===2&&!db.aids.length){$('helper').value='-2';$('helper').onchange()}
+if(k>=0){$('del').hidden=false;$('del').onclick=()=>{if(confirm(x.v>=0&&x.h>=0?'Удалить смену обоих сотрудников? Чтобы оставить одного, снимите назначение другого и сохраните.':'Удалить эту смену?'))commit({...db,rows:db.rows.filter((_,i)=>i!==k)})}}}
 function color(i){
 let hue=(i*137+49)%360
 return colors[i]||'--bg:hsl('+hue+' 78% 92%);--fg:hsl('+hue+' 70% 25%);--dot:hsl('+hue+' 65% 45%)'
 }
 function validNames(docs){return Array.isArray(docs)&&docs.length>0&&docs.every(n=>typeof n==='string'&&n.trim()&&n.length<=45)&&new Set(docs.map(s=>s.trim().toLowerCase())).size===docs.length}
-function names(){
-popup('Врачи','<div id="people"></div><button type="button" id="plus">＋ Добавить врача</button><p class="muted">Изменение имени затронет все смены врача, включая прошедшие.</p>',()=>{
+function names(aid=false){
+let title=aid?'Ассистент ':'Врач ';popup(aid?'Ассистенты':'Врачи','<div id="people"></div><button type="button" id="plus">＋ Добавить '+(aid?'ассистента':'врача')+' </button><p class="muted">Изменение имени затронет все смены сотрудника, включая прошедшие.</p>',()=>{
 let docs=Array.from($('people').querySelectorAll('input'),el=>el.value.trim())
 if(!validNames(docs))return fail('Заполните все имена. Для однофамильцев укажите инициалы.')
-commit({...db,docs})
+commit(aid?{...db,aids:docs}:{...db,docs})
 })
 function append(n,fresh){
 let label=document.createElement('label'),input=document.createElement('input')
-label.textContent='Врач '+($('people').children.length+1)
+label.textContent=title+($('people').children.length+1)
 input.value=n;input.maxLength=45;input.required=true;input.placeholder='Фамилия и имя'
 label.append(input);$('people').append(label)
-if(fresh){let remove=document.createElement('button');remove.type='button';remove.textContent='Убрать поле';remove.onclick=()=>{label.remove();Array.from($('people').children).forEach((e,i)=>e.firstChild.textContent='Врач '+(i+1))};label.append(remove);input.focus();$('save').scrollIntoView({block:'nearest'})}
+if(fresh){let remove=document.createElement('button');remove.type='button';remove.textContent='Убрать поле';remove.onclick=()=>{label.remove();Array.from($('people').children).forEach((e,i)=>e.firstChild.textContent=title+(i+1))};label.append(remove);input.focus();$('save').scrollIntoView({block:'nearest'})}
 }
-db.docs.forEach(n=>append(n,false));$('plus').onclick=()=>append('',true)
+let arr=aid?db.aids:db.docs;arr.forEach(n=>append(n,false));if(!arr.length)append("",false);$('plus').onclick=()=>append('',true)
 }
-function copyWeek(){let rows=current().map(x=>({...x,d:add(x.d,7)}));if(!rows.length)return alert('На этой неделе нет смен.');let x=rows.find(x=>conflict(x,db.rows));if(x)return alert('Пересечение '+fmt(x.d,{day:'numeric',month:'long'})+' в смене '+time(x.a)+'–'+time(x.b)+'. Ничего не скопировано.');if(confirm('Скопировать все смены на неделю с '+fmt(add(week,7),{month:'long',day:'numeric'})+'?')&&commit({...db,rows:db.rows.concat(rows)}))move(7)}
-function more(){popup('Меню','<div id="list"><button type="button" onclick="modal.close();window.print()">Печать недели / PDF</button><button type="button" onclick="modal.close();example()">'+(demo?'Вернуться к графику':'Посмотреть пример')+'</button>'+(demo?'':'<button type="button" onclick="backup()">Скачать резервную копию</button><label>Восстановить из копии<input type="file" accept=".json" onchange="restore(this.files[0])"></label><p class="muted">Данные сохраняются только в этом браузере. Перед очисткой данных сайта или сменой устройства скачайте копию.</p>')+'</div>')}
+function copyWeek(){let rows=current().map(x=>({...x,d:add(x.d,7)}));if(!rows.length)return alert('На этой неделе нет смен.');let x=rows.find(x=>conflict(x,db.rows));if(x)return alert('Пересечение '+fmt(x.d,{day:'numeric',month:'long'})+' в смене '+time(x.a)+'–'+time(x.b)+'. Ничего не скопировано.');if(confirm('Скопировать все смены врачей и ассистентов на неделю с '+fmt(add(week,7),{month:'long',day:'numeric'})+'?')&&commit({...db,rows:db.rows.concat(rows)}))step(1)}
+function more(){popup('Меню','<div id="list"><button type="button" onclick="modal.close();printing()">Печать / PDF</button><button type="button" onclick="modal.close();example()">'+(demo?'Вернуться к графику':'Посмотреть пример')+'</button>'+(demo?'':'<button type="button" onclick="versions()">История сохранений</button><button type="button" onclick="backup()">Скачать резервную копию</button><label>Восстановить из копии<input type="file" accept=".json" onchange="restore(this.files[0])"></label><p class="muted">Данные сохраняются только в этом браузере. Перед очисткой данных сайта или сменой устройства скачайте копию.</p>')+'</div>')}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='smeny-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-async function restore(f){if(!f)return;try{let {docs,rows}=JSON.parse(await f.text());if(!validNames(docs)||!Array.isArray(rows))throw Error();let clean=[];for(let {d,c,v,a,b} of rows){let x={d,c,v,a,b};if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||add(d,0)!==d||![1,2].includes(c)||!Number.isInteger(v)||v<0||v>=docs.length||!Number.isInteger(a)||!Number.isInteger(b)||a<600||b>1260||a>=b||conflict(x,clean))throw Error();clean.push(x)}if(confirm('Заменить текущий график и имена данными из копии? Смен в копии: '+rows.length))commit({docs,rows:clean})}catch{fail('Не удалось прочитать копию. Проверьте файл и пересечения смен.')}}
-draw()
+async function restore(f){if(!f)return;try{let {docs,rows,aids=[]}=normal(JSON.parse(await f.text()));if(!Array.isArray(aids)||(aids.length&&!validNames(aids))||!validNames(docs)||!Array.isArray(rows))throw Error();let clean=[];for(let {d,c,v,h,a,b} of rows){let x={d,c,v,h,a,b};if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||add(d,0)!==d||![1,2].includes(c)||!Number.isInteger(v)||v< -1||v>=docs.length||!Number.isInteger(h)||h< -1||h>=aids.length||(v<0&&h<0)||!Number.isInteger(a)||!Number.isInteger(b)||a<600||b>1260||a>=b||conflict(x,clean))throw Error();clean.push(x)}if(confirm('Заменить текущий график и имена данными из копии? Смен в копии: '+rows.length))commit({docs,aids,rows:clean})}catch{fail('Не удалось прочитать копию. Проверьте файл и пересечения смен.')}}
+function printing(){if(!period().length)return alert('Нет смен для печати. Проверьте период и фильтр сотрудников.');popup('Печать и PDF','<p>'+esc($('range').textContent)+'<br>'+['Врачи и ассистенты','Врачи','Ассистенты'][role]+'</p><p>Чтобы отправить график сотрудникам, в окне печати выберите «Сохранить как PDF» вместо принтера.</p>',()=>{modal.close();prepare();window.print()},'Продолжить') }
+function prepare(){
+let rows=period(),cols=role===1?['Врач']:role===2?['Ассистент']:['Врач','Ассистент']
+let html='<h1>'+(demo?'Пример · ':'')+'График смен</h1><p>'+esc($('range').textContent)+' · '+['Врачи и ассистенты','Врачи','Ассистенты'][role]+'</p>'
+let line=x=>'<tr><td>'+x.d.slice(8)+'.'+x.d.slice(5,7)+' '+days[(date(x.d).getUTCDay()+6)%7]+'</td><td>'+time(x.a)+'–'+time(x.b)+'</td><td>'+x.c+'</td>'+(role===2?'':'<td>'+esc(db.docs[x.v]||'—')+'</td>')+(role===1?'':'<td>'+esc(db.aids[x.h]||'—')+'</td>')+'</tr>'
+let combined=[]
+for(let x of rows){
+let other=combined.find(y=>y.d===x.d&&y.c===x.c&&y.a===x.a&&y.b===x.b&&((x.v<0&&y.h<0)||(x.h<0&&y.v<0)))
+if(other){other.h=Math.max(x.h,other.h);other.v=Math.max(x.v,other.v)}else combined.push({...x})
+}
+$('paper').innerHTML=html+(rows.length?'<table><thead><tr><th style="width:16%">Дата</th><th style="width:19%">Время</th><th style="width:12%">Кресло</th>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+combined.map(line).join('')+'</tbody></table>':'<p>Нет смен за выбранный период.</p>')
+}
+window.onbeforeprint=prepare
+init();draw()
 </script></html>
 
