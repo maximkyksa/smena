@@ -156,7 +156,7 @@ document.querySelectorAll('.roles button').forEach((b,i)=>b.setAttribute('aria-p
 document.querySelectorAll('.views button').forEach((b,i)=>b.setAttribute('aria-pressed',mode===['day','week','month'][i]))
 $('copy').hidden=mode!=='week'
 $('range').textContent=single?fmt(selected,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):month?fmt(selected,{month:'long',year:'numeric'}):fmt(week,{day:'numeric',month:'long'})+' — '+fmt(add(week,6),{day:'numeric',month:'long',year:'numeric'})
-$('legend').innerHTML=month?'':[['v',db.docs],['h',db.aids]].map(([k,arr],i)=>role&&role!==i+1?'':arr.map((n,v)=>'<span class="tag" style="'+color(v+(i?7:0))+'">'+(i?'Асс. ':'')+esc(n)+' · '+duration(rows.reduce((s,x)=>s+(x[k]===v?x.b-x.a:0),0))+'</span>').join('')).join('')
+$('legend').innerHTML=[['v',db.docs],['h',db.aids]].map(([k,arr],i)=>role&&role!==i+1?'':arr.map((n,v)=>'<span class="tag" style="'+color(v+(i?7:0))+'">'+(i?'Асс. ':'')+esc(n)+' · '+duration(rows.reduce((s,x)=>s+(x[k]===v?x.b-x.a:0),0))+'</span>').join('')).join('')
 $('grid').innerHTML=month?monthGrid():timeline(single)
 $('details').innerHTML=single?rows.map(x=>'<button style="'+tint(x)+'" onclick="edit('+db.rows.indexOf(x)+')">'+time(x.a)+'–'+time(x.b)+' · '+esc(who(x))+' · Кресло '+x.c+' · '+duration(x.b-x.a)+'</button>').join(''):''
 $('hint').textContent=month?'Число смен и часы по двум креслам. Полоска показывает загрузку. Выберите дату, чтобы открыть день.':single?'Нажмите на свободное время для новой смены или на существующую смену для правки.':'Нажмите на дату, чтобы открыть день, или на свободное время, чтобы добавить смену.'
