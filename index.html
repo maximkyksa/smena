@@ -23,7 +23,7 @@
 .roles{display:flex;gap:4px;flex-wrap:wrap}.roles [aria-pressed=true]{background:#d6f3eb;color:#075851;border-color:#75c5b8}.event .aid{font-size:13px;overflow-wrap:anywhere;border-top:1px solid #0002;padding-top:3px;width:100%}.week .event span{font-size:12px;overflow-wrap:anywhere}.week .event{font-size:13px}.week{min-width:1160px}.event b{word-break:normal}.event:hover{z-index:3;min-height:max-content;box-shadow:0 3px 12px #0002}.roles button{padding:8px 10px}#paper{display:none}#store{font-size:13px}#fields select{min-height:43px}#fields label{min-width:0}dialog{max-height:95dvh}header button{padding:8px 10px}
 @media(max-width:600px){.roles button{font-size:13px;padding:7px 6px}header{gap:5px}header button{padding:7px;font-size:13px}header strong{font-size:16px}header svg{display:none}.top>div{width:100%}.top i{display:none}.views button{padding:7px}.top button{flex:1;padding:11px 4px}.event .aid{font-size:12px}}
 @media print{@page{size:A4 portrait;margin:12mm}body{zoom:1;background:white;color:#132d41}nav,main,dialog{display:none!important}#paper{display:block}table{border-collapse:collapse;width:100%;font-size:10pt;table-layout:fixed}td,th{padding:7px 5px;text-align:left;border-bottom:1px solid #bcccd2;overflow-wrap:anywhere}th{color:white;background:#126861}tr{break-inside:avoid}tr:nth-child(even){background:#eff6f6}thead{display:table-header-group}#paper h1{font-size:18pt}#paper p{font-size:11pt}#paper h3{break-after:avoid}}
-</style>
+@media print{@page calendar{size:A4 landscape;margin:5mm}.printCalendar{page:calendar;display:block;width:100%;max-height:98vh;object-fit:contain;break-after:page}.printCalendar:last-child{break-after:auto}}</style>
 <nav><header><svg width="38" height="38" viewBox="0 0 30 30"><path d="M15 5C5 0 1 7 6 16C8 20 7 27 10 27C13 27 12 17 15 17S17 27 20 27C23 27 22 20 24 16C29 7 25 0 15 5Z" stroke="white" stroke-width="2.2" fill="none"/></svg><strong>Смена</strong><i></i><button onclick="names()">Врачи</button><button onclick="names(true)">Ассистенты</button><button onclick="more()">Меню</button></header></nav>
 <main><div class="row top"><div><h1>График смен</h1><div class="muted">2 кресла · 10:00–21:00 · Минск</div></div><i></i><button onclick="printing()">Скачать PDF</button><button class="primary" onclick="edit()">＋ Добавить смену</button></div>
 <div id="notice"></div>
@@ -231,10 +231,11 @@ return {merged,from,to,scope,title,dates,columns,body,summary:'Смен: '+body.
 function printing(){
 let from=first(selected),to=add(next(selected),-1)
 let group=(names,k,label)=>names.length?'<optgroup label="'+label+'">'+names.map((n,i)=>'<option value="'+k+i+'">'+esc(n)+'</option>').join('')+'</optgroup>':''
-popup('Календарь в PDF','<p class="muted">А4 · Альбомная ориентация</p><label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Выбранный месяц</button></div><p id="pdfCount" class="muted"></p><button type="button" id="sharePDF" class="primary" style="width:100%">Поделиться PDF</button><p class="muted" id="shareTip">Выберите мессенджер или «Сохранить в Файлы». Отправляйте сам PDF, ссылка blob: работает только в вашем браузере.</p><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
+popup('Календарь в PDF','<p class="muted">А4 · Альбомная ориентация</p><label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Выбранный месяц</button></div><p id="pdfCount" class="muted"></p><button type="button" id="sharePDF" class="primary" style="width:100%">Подготовить PDF для отправки</button><p class="muted" id="shareTip" role="status">После подготовки нажмите «Поделиться PDF» и выберите приложение или «Сохранить в Файлы».</p><button type="button" id="asImage" style="width:100%;margin-bottom:10px">Показать график картинкой</button><div id="images"></div><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
 let result=getData()
 if(!result)return
 try{
+if(ios){if(available)return shareButton.click();return showImages()}
 let file=pdfFile(result),link=document.createElement('a'),url=URL.createObjectURL(file)
 link.href=url;link.download=file.name
 document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);modal.close()
@@ -246,26 +247,60 @@ let name='График '+result.title.replace(/[^а-яёА-ЯЁa-zA-Z0-9 -]/g,' 
 return new File([makePDF(result)],name,{type:'application/pdf'})
 }
 const shareButton=$('sharePDF'),tip=$('shareTip')
-const fallback='Нажмите «Скачать PDF», затем в мессенджере выберите «Файл» и прикрепите документ из загрузок. На iPhone откройте сайт в Safari, если кнопка отправки недоступна.'
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+let prepared=null
+const fallback='Этот браузер не передаёт PDF напрямую. Покажите график картинкой и удерживайте её для сохранения или отправки. Для PDF можно использовать печать или перенести резервную копию в Safari.'
 function canSend(file){
 try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch{return false}
 }
-if(!canSend(new File(['%PDF-1.4'],'schedule.pdf',{type:'application/pdf'}))){
-shareButton.hidden=true;tip.textContent=fallback
+const available=canSend(new File(['%PDF-1.4'],'schedule.pdf',{type:'application/pdf'}))
+if(!available){shareButton.hidden=true;tip.textContent=fallback}
+if(ios){$('save').hidden=true;$('cancel').textContent='Закрыть'}
+function resetExport(){
+prepared=null
+shareButton.textContent='Подготовить PDF для отправки'
+tip.textContent=available?'После подготовки нажмите «Поделиться PDF». Если откроется только просмотр, используйте кнопку с квадратом и стрелкой вверх.':fallback
+$('images').replaceChildren()
+$('asImage').textContent='Показать график картинкой'
 }
-shareButton.onclick=async()=>{
+shareButton.onclick=async event=>{
+event.preventDefault();event.stopPropagation()
 let result=getData()
 if(!result)return
-shareButton.disabled=true
+let signature=JSON.stringify([result.from,result.to,result.scope])
+if(!prepared||prepared.signature!==signature){
 try{
 let file=pdfFile(result)
 if(!canSend(file)){tip.textContent=fallback;return}
-await navigator.share({files:[file]})
-if(shareButton.isConnected)modal.close()
-}catch(e){
-if(e.name!=='AbortError')tip.textContent=fallback
-}finally{shareButton.disabled=false}
+prepared={file,signature}
+shareButton.textContent='Поделиться PDF'
+tip.textContent='Готово · '+file.name+' · '+Math.ceil(file.size/1024)+' КБ. Нажмите «Поделиться PDF».'
+}catch{tip.textContent='Не удалось подготовить PDF. Выберите меньший период.'}
+return
 }
+shareButton.disabled=true
+try{
+await navigator.share({files:[prepared.file]})
+tip.textContent='Если открылся только просмотр, нажмите квадрат со стрелкой вверх и выберите «Сохранить в Файлы». Можно также отправить график картинкой.'
+}catch(e){if(e.name!=='AbortError')tip.textContent=fallback}
+finally{shareButton.disabled=false}
+}
+function showImages(){
+let box=$('images')
+if(box.children.length){box.replaceChildren();$('asImage').textContent='Показать график картинкой';return}
+let data=getData();if(!data)return
+let note=document.createElement('p');note.textContent='Нажмите и удерживайте картинку, затем выберите сохранение или отправку. Каждая страница сохраняется отдельно.';box.append(note)
+try{
+makePDF(data,(src,i,n)=>{
+let img=document.createElement('img')
+img.src=src;img.alt='График смен · '+(i+1)+' из '+n;img.style.cssText='width:100%;display:block;margin-bottom:14px;-webkit-touch-callout:default'
+box.append(img)
+})
+$('asImage').textContent='Скрыть картинки'
+box.scrollIntoView({block:'start'})
+}catch{box.replaceChildren();fail('Не удалось создать картинку. Выберите меньший период.')}
+}
+$('asImage').onclick=showImages
 function getData(){
 let a=$('fromDate').value,b=$('toDate').value
 fail('');$('pdfCount').textContent=''
@@ -275,15 +310,21 @@ if(!data.body.length)return fail('За этот период смен нет. И
 $('pdfCount').textContent=(demo?'Пример · ':'')+data.summary
 return data
 }
-for(let id of ['scope','fromDate','toDate'])$(id).onchange=getData
-$('allDates').onclick=()=>{let ds=db.rows.map(x=>x.d).sort();if(ds.length){$('fromDate').value=ds[0];$('toDate').value=ds[ds.length-1]}getData()}
-$('resetDates').onclick=()=>{$('fromDate').value=from;$('toDate').value=to;getData()}
-$('toPrinter').onclick=()=>{let result=getData();if(result){modal.close();printSelection=result;prepare();window.print()}}
+for(let id of ['scope','fromDate','toDate'])$(id).onchange=()=>{resetExport();getData()}
+$('allDates').onclick=()=>{resetExport();let ds=db.rows.map(x=>x.d).sort();if(ds.length){$('fromDate').value=ds[0];$('toDate').value=ds[ds.length-1]}getData()}
+$('resetDates').onclick=()=>{resetExport();$('fromDate').value=from;$('toDate').value=to;getData()}
+$('toPrinter').onclick=()=>{let result=getData();if(result){printSelection=result;prepare();Promise.all(Array.from($('paper').children,img=>img.decode())).then(()=>{modal.close();window.print()}).catch(()=>{printSelection=null;fail('Ошибка печати. Попробуйте сохранить картинку.')})}}
 getData()
 }
 let printSelection=null
 function prepare(){
-let {title,dates,columns,body,summary}=printSelection||exportData(String(role),...bounds())
+if(printSelection){
+let paper=$('paper')
+paper.replaceChildren()
+makePDF(printSelection,src=>{let img=document.createElement('img');img.src=src;img.className='printCalendar';paper.appendChild(img)})
+return
+}
+let {title,dates,columns,body,summary}=exportData(String(role),...bounds())
 $('paper').innerHTML='<h1>'+(demo?'Пример · ':'')+'График смен</h1><p>'+esc(title)+' · '+dates+' · '+summary+'</p><table><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 window.onafterprint=()=>{printSelection=null}
@@ -333,7 +374,7 @@ for(let part=0;part<count;part++)pages.push({month,cells,height,line,part,count}
 }
 return pages
 }
-function makePDF(data){
+function makePDF(data,preview){
 const {title,dates,scope}=data,canvas=document.createElement('canvas')
 canvas.width=2526;canvas.height=1785
 const ctx=canvas.getContext('2d',{alpha:false})
@@ -388,19 +429,21 @@ font(8.5);txt('Время по Минску'+(count>1?'   ·   Часть '+(par
 txt((i+1)+' / '+pages.length,768,577,'#4b6677',52)
 let url=canvas.toDataURL('image/jpeg',.94)
 if(!url.startsWith('data:image/jpeg;'))throw Error()
+if(preview){preview(url,i,pages.length);continue}
 let bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)),id=3+3*i
 obj(id);put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Img '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>\n');end()
 obj(id+1);put('<< /Type /XObject /Subtype /Image /Width 2526 /Height 1785 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');put(bytes);put('\nendstream\n');end()
 let stream='q 842 0 0 595 0 0 cm /Img Do Q\n'
 obj(id+2);put('<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream\n');end()
 }
+if(preview)return
 let start=length
 put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
 for(let i=1;i<offsets.length;i++)put(String(offsets[i]).padStart(10,'0')+' 00000 n \n')
 put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n')
 return new Blob(parts,{type:'application/pdf'})
 }
-window.onbeforeprint=prepare
+window.onbeforeprint=()=>{if(!printSelection)prepare()}
 init();draw()
 </script></html>
 
