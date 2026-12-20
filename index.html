@@ -226,12 +226,12 @@ let display=d=>d.split('-').reverse().join('.')
 let columns=['Дата','Время','Кресло',...(all?['Врач','Ассистент']:person?['Длительность']:[doctors?'Врач':'Ассистент'])]
 let body=merged.map(x=>[display(x.d)+' '+days[(date(x.d).getUTCDay()+6)%7],time(x.a)+'–'+time(x.b),String(x.c),...(all?[db.docs[x.v]||'—',db.aids[x.h]||'—']:person?[duration(x.b-x.a)]:[doctors?db.docs[x.v]:db.aids[x.h]])])
 let dates=display(from)+(from===to?'':' — '+display(to))
-return {title,dates,columns,body,summary:'Смен: '+body.length+(!all?'   ·   Всего: '+duration(rows.reduce((n,x)=>n+x.b-x.a,0)):'')}
+return {merged,from,to,scope,title,dates,columns,body,summary:'Смен: '+body.length+(!all?'   ·   Всего: '+duration(rows.reduce((n,x)=>n+x.b-x.a,0)):'')}
 }
 function printing(){
-let [from,to]=bounds()
+let from=first(selected),to=add(next(selected),-1)
 let group=(names,k,label)=>names.length?'<optgroup label="'+label+'">'+names.map((n,i)=>'<option value="'+k+i+'">'+esc(n)+'</option>').join('')+'</optgroup>':''
-popup('Скачать PDF','<label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Как на экране</button></div><p id="pdfCount" class="muted"></p><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
+popup('Календарь в PDF','<p class="muted">А4 · Альбомная ориентация. Каждый месяц со сменами начинается с новой страницы.</p><label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Выбранный месяц</button></div><p id="pdfCount" class="muted"></p><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
 let result=getData()
 if(!result)return
 try{
@@ -262,27 +262,62 @@ let {title,dates,columns,body,summary}=printSelection||exportData(String(role),.
 $('paper').innerHTML='<h1>'+(demo?'Пример · ':'')+'График смен</h1><p>'+esc(title)+' · '+dates+' · '+summary+'</p><table><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 window.onafterprint=()=>{printSelection=null}
-function makePDF({title,dates,columns,body,summary}){
-const canvas=document.createElement('canvas')
-canvas.width=1785;canvas.height=2526
+function calendarLayout({merged,from,to,scope},measure){
+let byDay=new Map(),months=new Set()
+for(let x of merged){
+if(!byDay.has(x.d))byDay.set(x.d,[])
+byDay.get(x.d).push(x);months.add(first(x.d))
+}
+let pages=[]
+for(let month of months){
+let start=monday(month),end=add(monday(add(next(month),-1)),7)
+let cells=[]
+for(let d=start;d<end;d=add(d,1)){
+let inside=first(d)===month&&d>=from&&d<=to
+let shifts=inside?byDay.get(d)||[]:[]
+let entries=shifts.map(x=>{
+let names=scope==='0'?[db.docs[x.v]||'—',db.aids[x.h]||'—'].join(' / '):scope==='1'?db.docs[x.v]:scope==='2'?db.aids[x.h]:''
+let lines=[]
+if(names){
+let text=''
+for(let ch of names){
+if(measure(text+ch)>104&&text){lines.push(text);text=''}
+text+=ch
+}
+if(text)lines.push(text)
+}
+return {x,lines}
+})
+let total=[1,2].reduce((sum,c)=>{let last=600;for(let x of shifts.filter(x=>x.c===c)){sum+=Math.max(0,x.b-Math.max(last,x.a));last=Math.max(last,x.b)}return sum},0)
+cells.push({d,inside,entries,total})
+}
+let height=474/(cells.length/7),available=height-15
+let longest=Math.max(1,...cells.map(c=>c.entries.reduce((n,e)=>n+1+e.lines.length,0)))
+let line=Math.max(7.8,Math.min(11,available/longest))
+let count=1
+for(let c of cells){
+let pieces=[[]],used=0
+for(let e of c.entries){
+let size=(1+e.lines.length)*line
+if(used+size>available+.001&&used){pieces.push([]);used=0}
+pieces[pieces.length-1].push(e);used+=size
+}
+c.pieces=pieces;count=Math.max(count,pieces.length)
+}
+for(let part=0;part<count;part++)pages.push({month,cells,height,line,part,count})
+}
+return pages
+}
+function makePDF(data){
+const {title,dates,scope}=data,canvas=document.createElement('canvas')
+canvas.width=2526;canvas.height=1785
 const ctx=canvas.getContext('2d',{alpha:false})
 ctx.scale(3,3)
-let widths=columns.length===5?[102,82,53,149,149]:[120,105,72,238]
 function font(size,bold=false){ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif'}
-function wrap(str,w){
-let lines=[],part=''
-for(let ch of str){if(ctx.measureText(part+ch).width>w&&part){lines.push(part);part=''}part+=ch}
-return [...lines,part]
-}
-font(10)
-let pages=[[]],y=144
-for(let [i,line] of body.entries()){
-let cells=line.map((v,j)=>wrap(v,widths[j]-12)),height=12+13*Math.max(...cells.map(c=>c.length))
-if(y+height>794){pages.push([]);y=144}
-pages[pages.length-1].push({cells,y,height,i});y+=height
-}
+font(8)
+let pages=calendarLayout(data,s=>ctx.measureText(s).width)
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
-function txt(str,x,y,col,max=535){ctx.fillStyle=col;ctx.fillText(str,x,y,max)}
+function txt(str,x,y,col,max=800){ctx.fillStyle=col;ctx.fillText(str,x,y,max)}
 let parts=[],offsets=[],length=0
 function put(chunk){parts.push(chunk);length+=chunk.length}
 function obj(id){offsets[id]=length;put(id+' 0 obj\n')}
@@ -290,27 +325,48 @@ function end(){put('endobj\n')}
 put('%PDF-1.4\n')
 obj(1);put('<< /Type /Catalog /Pages 2 0 R >>\n');end()
 obj(2);put('<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>\n');end()
-for(let [i,rows] of pages.entries()){
-rect(0,0,595,842,'#fff');rect(30,27,5,48,'#087d76')
-font(19,true);txt((demo?'Пример · ':'')+'График смен',45,43,'#192e42')
-font(12,true);txt(title,45,68,'#08736a',515)
-font(10);txt(dates,30,98,'#33485b');txt(summary,330,98,'#33485b',232)
-rect(30,117,535,27,'#116c65')
-let x=30;font(10,true)
-columns.forEach((v,j)=>{txt(v,x+6,134,'#fff',widths[j]-12);x+=widths[j]})
-font(10)
-for(let row of rows){
-if(row.i%2)rect(30,row.y,535,row.height,'#edf5f5')
-x=30;row.cells.forEach((cell,j)=>{cell.forEach((v,k)=>txt(v,x+6,row.y+16+13*k,'#163144',widths[j]-12));x+=widths[j]})
-rect(30,row.y+row.height-.5,535,.5,'#d6e3e5')
+for(let [i,page] of pages.entries()){
+let {month,cells,height,line,part,count}=page
+rect(0,0,842,595,'#ffffff')
+let caption=fmt(month,{month:'long',year:'numeric'})
+font(19,true);txt(caption[0].toUpperCase()+caption.slice(1),22,31,'#142e40',270)
+font(12,true);txt((demo?'Пример · ':'')+title,295,30,'#096b63',525)
+font(9);txt('График смен  /  '+dates,22,50,'#436073',267)
+txt((scope==='0'?'Врач / ассистент     ·     ':'')+'К1 и К2 — номера кресел     ·     Полоска — загрузка кресел',295,50,'#436073',518)
+const width=114
+for(let col=0;col<7;col++){
+let x=22+width*col
+rect(x,62,width,22,col>4?'#21525c':'#126c65')
+font(10,true);txt(['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][col],x+6,77,'#fff')
 }
-rect(30,801,535,1,'#c6d6dc');font(9);txt('Смена   /   Время по Минску',30,818,'#52677a');txt((i+1)+' / '+pages.length,514,818,'#52677a',51)
+rect(22,84,798,474,'#c6d7da')
+for(let [j,cell] of cells.entries()){
+let x=22+j%7*width,y=84+Math.floor(j/7)*height,entries=cell.pieces[part]||[]
+rect(x+.4,y+.4,width-.8,height-.8,!cell.inside?'#edf1f4':j%7>=5?'#f3f8fa':'#ffffff')
+if(first(cell.d)!==month)continue
+font(9,true);txt(String(+cell.d.slice(-2)),x+4,y+10,cell.inside?'#193748':'#99abb7')
+if(!entries.length)continue
+font(7.5);txt(cell.entries.length+' см. · '+duration(cell.total),x+28,y+10,'#3d6066',81)
+rect(x+3,y+12,108,1.5,'#dce8ea');rect(x+3,y+12,108*cell.total/1320,1.5,'#15988c')
+let pos=y+14.5
+for(let e of entries){
+let {x:item,lines}=e,h=(1+lines.length)*line
+rect(x+2,pos,110,h-.6,item.c===1?'#e1f5ee':'#e7effe')
+font(Math.min(9,line-.9),true)
+txt('К'+item.c+'   '+time(item.a)+'–'+time(item.b),x+5,pos+line*.79,item.c===1?'#07594e':'#214e8a',104)
+font(Math.min(8,line-.9))
+lines.forEach((name,z)=>txt(name,x+5,pos+line*(z+1.77),'#172f41',104))
+pos+=h
+}
+}
+font(8.5);txt('Время по Минску'+(count>1?'   ·   Часть '+(part+1)+' из '+count+'   ·   Дневные итоги учитывают все части':'') ,22,577,'#4b6677')
+txt((i+1)+' / '+pages.length,768,577,'#4b6677',52)
 let url=canvas.toDataURL('image/jpeg',.94)
 if(!url.startsWith('data:image/jpeg;'))throw Error()
 let bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)),id=3+3*i
-obj(id);put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Img '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>\n');end()
-obj(id+1);put('<< /Type /XObject /Subtype /Image /Width 1785 /Height 2526 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');put(bytes);put('\nendstream\n');end()
-let stream='q 595 0 0 842 0 0 cm /Img Do Q\n'
+obj(id);put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Img '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>\n');end()
+obj(id+1);put('<< /Type /XObject /Subtype /Image /Width 2526 /Height 1785 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');put(bytes);put('\nendstream\n');end()
+let stream='q 842 0 0 595 0 0 cm /Img Do Q\n'
 obj(id+2);put('<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream\n');end()
 }
 let start=length
