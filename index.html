@@ -25,7 +25,7 @@
 @media print{@page{size:A4 portrait;margin:12mm}body{zoom:1;background:white;color:#132d41}nav,main,dialog{display:none!important}#paper{display:block}table{border-collapse:collapse;width:100%;font-size:10pt;table-layout:fixed}td,th{padding:7px 5px;text-align:left;border-bottom:1px solid #bcccd2;overflow-wrap:anywhere}th{color:white;background:#126861}tr{break-inside:avoid}tr:nth-child(even){background:#eff6f6}thead{display:table-header-group}#paper h1{font-size:18pt}#paper p{font-size:11pt}#paper h3{break-after:avoid}}
 </style>
 <nav><header><svg width="38" height="38" viewBox="0 0 30 30"><path d="M15 5C5 0 1 7 6 16C8 20 7 27 10 27C13 27 12 17 15 17S17 27 20 27C23 27 22 20 24 16C29 7 25 0 15 5Z" stroke="white" stroke-width="2.2" fill="none"/></svg><strong>Смена</strong><i></i><button onclick="names()">Врачи</button><button onclick="names(true)">Ассистенты</button><button onclick="more()">Меню</button></header></nav>
-<main><div class="row top"><div><h1>График смен</h1><div class="muted">2 кресла · 10:00–21:00 · Минск</div></div><i></i><button onclick="printing()">Печать / PDF</button><button class="primary" onclick="edit()">＋ Добавить смену</button></div>
+<main><div class="row top"><div><h1>График смен</h1><div class="muted">2 кресла · 10:00–21:00 · Минск</div></div><i></i><button onclick="printing()">Скачать PDF</button><button class="primary" onclick="edit()">＋ Добавить смену</button></div>
 <div id="notice"></div>
 <div class="row bar"><div class="views"><button onclick="view('day')">День</button><button onclick="view('week')">Неделя</button><button onclick="view('month')">Месяц</button></div><button class="arrow" aria-label="Назад" onclick="step(-1)">‹</button><button class="arrow" aria-label="Вперёд" onclick="step(1)">›</button><button onclick="pick(today)">Сегодня</button><b id="range"></b><i></i><button id="copy" onclick="copyWeek()">Копировать на следующую неделю</button></div>
 <div class="row"><div class="roles"><button onclick="filterBy(1)">Врачи</button><button onclick="filterBy(2)">Ассистенты</button><button onclick="filterBy(0)">Врачи и ассистенты</button></div><i></i><span class="muted" id="store"></span></div><div class="legend" id="legend"></div><div class="panel" id="grid"></div>
@@ -204,20 +204,120 @@ if(fresh){let remove=document.createElement('button');remove.type='button';remov
 let arr=aid?db.aids:db.docs;arr.forEach(n=>append(n,false));if(!arr.length)append("",false);$('plus').onclick=()=>append('',true)
 }
 function copyWeek(){let rows=current().map(x=>({...x,d:add(x.d,7)}));if(!rows.length)return alert('На этой неделе нет смен.');let x=rows.find(x=>conflict(x,db.rows));if(x)return alert('Пересечение '+fmt(x.d,{day:'numeric',month:'long'})+' в смене '+time(x.a)+'–'+time(x.b)+'. Ничего не скопировано.');if(confirm('Скопировать все смены врачей и ассистентов на неделю с '+fmt(add(week,7),{month:'long',day:'numeric'})+'?')&&commit({...db,rows:db.rows.concat(rows)}))step(1)}
-function more(){popup('Меню','<div id="list"><button type="button" onclick="modal.close();printing()">Печать / PDF</button><button type="button" onclick="modal.close();example()">'+(demo?'Вернуться к графику':'Посмотреть пример')+'</button>'+(demo?'':'<button type="button" onclick="versions()">История сохранений</button><button type="button" onclick="backup()">Скачать резервную копию</button><label>Восстановить из копии<input type="file" accept=".json" onchange="restore(this.files[0])"></label><p class="muted">Данные сохраняются только в этом браузере. Перед очисткой данных сайта или сменой устройства скачайте копию.</p>')+'</div>')}
+function more(){popup('Меню','<div id="list"><button type="button" onclick="modal.close();printing()">Скачать PDF</button><button type="button" onclick="modal.close();example()">'+(demo?'Вернуться к графику':'Посмотреть пример')+'</button>'+(demo?'':'<button type="button" onclick="versions()">История сохранений</button><button type="button" onclick="backup()">Скачать резервную копию</button><label>Восстановить из копии<input type="file" accept=".json" onchange="restore(this.files[0])"></label><p class="muted">Данные сохраняются только в этом браузере. Перед очисткой данных сайта или сменой устройства скачайте копию.</p>')+'</div>')}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='smeny-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 async function restore(f){if(!f)return;try{let {docs,rows,aids=[]}=normal(JSON.parse(await f.text()));if(!Array.isArray(aids)||(aids.length&&!validNames(aids))||!validNames(docs)||!Array.isArray(rows))throw Error();let clean=[];for(let {d,c,v,h,a,b} of rows){let x={d,c,v,h,a,b};if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||add(d,0)!==d||![1,2].includes(c)||!Number.isInteger(v)||v< -1||v>=docs.length||!Number.isInteger(h)||h< -1||h>=aids.length||(v<0&&h<0)||!Number.isInteger(a)||!Number.isInteger(b)||a<600||b>1260||a>=b||conflict(x,clean))throw Error();clean.push(x)}if(confirm('Заменить текущий график и имена данными из копии? Смен в копии: '+rows.length))commit({docs,aids,rows:clean})}catch{fail('Не удалось прочитать копию. Проверьте файл и пересечения смен.')}}
-function printing(){if(!period().length)return alert('Нет смен для печати. Проверьте период и фильтр сотрудников.');popup('Печать и PDF','<p>'+esc($('range').textContent)+'<br>'+['Врачи и ассистенты','Врачи','Ассистенты'][role]+'</p><p>Чтобы отправить график сотрудникам, в окне печати выберите «Сохранить как PDF» вместо принтера.</p>',()=>{modal.close();prepare();window.print()},'Продолжить') }
-function prepare(){
-let rows=period(),cols=role===1?['Врач']:role===2?['Ассистент']:['Врач','Ассистент']
-let html='<h1>'+(demo?'Пример · ':'')+'График смен</h1><p>'+esc($('range').textContent)+' · '+['Врачи и ассистенты','Врачи','Ассистенты'][role]+'</p>'
-let line=x=>'<tr><td>'+x.d.slice(8)+'.'+x.d.slice(5,7)+' '+days[(date(x.d).getUTCDay()+6)%7]+'</td><td>'+time(x.a)+'–'+time(x.b)+'</td><td>'+x.c+'</td>'+(role===2?'':'<td>'+esc(db.docs[x.v]||'—')+'</td>')+(role===1?'':'<td>'+esc(db.aids[x.h]||'—')+'</td>')+'</tr>'
-let combined=[]
-for(let x of rows){
-let other=combined.find(y=>y.d===x.d&&y.c===x.c&&y.a===x.a&&y.b===x.b&&((x.v<0&&y.h<0)||(x.h<0&&y.v<0)))
-if(other){other.h=Math.max(x.h,other.h);other.v=Math.max(x.v,other.v)}else combined.push({...x})
+function bounds(){
+if(mode==='day')return [selected,selected]
+if(mode==='week')return [week,add(week,6)]
+return [first(selected),add(next(selected),-1)]
 }
-$('paper').innerHTML=html+(rows.length?'<table><thead><tr><th style="width:16%">Дата</th><th style="width:19%">Время</th><th style="width:12%">Кресло</th>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+combined.map(line).join('')+'</tbody></table>':'<p>Нет смен за выбранный период.</p>')
+function exportData(scope,from,to){
+let kind=scope[0],index=Number(scope.slice(1)),all=kind==='0',doctors=kind==='1'||kind==='v',person=kind==='v'||kind==='h'
+let title=person?(doctors?'Врач · ':'Ассистент · ')+(doctors?db.docs:db.aids)[index]:['Врачи и ассистенты','Врачи','Ассистенты'][+kind]
+let rows=db.rows.filter(x=>x.d>=from&&x.d<=to&&(all||(person?x[kind]===index:doctors?x.v>=0:x.h>=0))).sort((a,b)=>a.d.localeCompare(b.d)||a.a-b.a||a.c-b.c)
+let merged=[],pairs=new Map()
+for(let x of rows){
+let id=[x.d,x.c,x.a,x.b].join('/'),other=pairs.get(id)
+if(all&&other&&((x.v<0&&other.h<0)||(x.h<0&&other.v<0))){other.h=Math.max(x.h,other.h);other.v=Math.max(x.v,other.v);continue}
+let item={...x};merged.push(item);pairs.set(id,item)
+}
+let display=d=>d.split('-').reverse().join('.')
+let columns=['Дата','Время','Кресло',...(all?['Врач','Ассистент']:person?['Длительность']:[doctors?'Врач':'Ассистент'])]
+let body=merged.map(x=>[display(x.d)+' '+days[(date(x.d).getUTCDay()+6)%7],time(x.a)+'–'+time(x.b),String(x.c),...(all?[db.docs[x.v]||'—',db.aids[x.h]||'—']:person?[duration(x.b-x.a)]:[doctors?db.docs[x.v]:db.aids[x.h]])])
+let dates=display(from)+(from===to?'':' — '+display(to))
+return {title,dates,columns,body,summary:'Смен: '+body.length+(!all?'   ·   Всего: '+duration(rows.reduce((n,x)=>n+x.b-x.a,0)):'')}
+}
+function printing(){
+let [from,to]=bounds()
+let group=(names,k,label)=>names.length?'<optgroup label="'+label+'">'+names.map((n,i)=>'<option value="'+k+i+'">'+esc(n)+'</option>').join('')+'</optgroup>':''
+popup('Скачать PDF','<label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Как на экране</button></div><p id="pdfCount" class="muted"></p><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
+let result=getData()
+if(!result)return
+try{
+let blob=makePDF(result),link=document.createElement('a'),url=URL.createObjectURL(blob)
+link.href=url;link.download='График '+result.title.replace(/[^а-яёА-ЯЁa-zA-Z0-9 -]/g,' ')+' '+$('fromDate').value+'_'+$('toDate').value+'.pdf'
+document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);modal.close()
+}catch(e){fail('Не удалось сформировать PDF. Попробуйте выбрать меньший период или воспользоваться печатью.')}
+},'Скачать PDF')
+$('scope').value=String(role)
+function getData(){
+let a=$('fromDate').value,b=$('toDate').value
+fail('');$('pdfCount').textContent=''
+if(!a||!b||a>b)return fail('Проверьте даты начала и окончания.')
+let data=exportData($('scope').value,a,b)
+if(!data.body.length)return fail('За этот период смен нет. Измените даты или выберите «За всё время».')
+$('pdfCount').textContent=(demo?'Пример · ':'')+data.summary
+return data
+}
+for(let id of ['scope','fromDate','toDate'])$(id).onchange=getData
+$('allDates').onclick=()=>{let ds=db.rows.map(x=>x.d).sort();if(ds.length){$('fromDate').value=ds[0];$('toDate').value=ds[ds.length-1]}getData()}
+$('resetDates').onclick=()=>{$('fromDate').value=from;$('toDate').value=to;getData()}
+$('toPrinter').onclick=()=>{let result=getData();if(result){modal.close();printSelection=result;prepare();window.print()}}
+getData()
+}
+let printSelection=null
+function prepare(){
+let {title,dates,columns,body,summary}=printSelection||exportData(String(role),...bounds())
+$('paper').innerHTML='<h1>'+(demo?'Пример · ':'')+'График смен</h1><p>'+esc(title)+' · '+dates+' · '+summary+'</p><table><thead><tr>'+columns.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+window.onafterprint=()=>{printSelection=null}
+function makePDF({title,dates,columns,body,summary}){
+const canvas=document.createElement('canvas')
+canvas.width=1785;canvas.height=2526
+const ctx=canvas.getContext('2d',{alpha:false})
+ctx.scale(3,3)
+let widths=columns.length===5?[102,82,53,149,149]:[120,105,72,238]
+function font(size,bold=false){ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif'}
+function wrap(str,w){
+let lines=[],part=''
+for(let ch of str){if(ctx.measureText(part+ch).width>w&&part){lines.push(part);part=''}part+=ch}
+return [...lines,part]
+}
+font(10)
+let pages=[[]],y=144
+for(let [i,line] of body.entries()){
+let cells=line.map((v,j)=>wrap(v,widths[j]-12)),height=12+13*Math.max(...cells.map(c=>c.length))
+if(y+height>794){pages.push([]);y=144}
+pages[pages.length-1].push({cells,y,height,i});y+=height
+}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function txt(str,x,y,col,max=535){ctx.fillStyle=col;ctx.fillText(str,x,y,max)}
+let parts=[],offsets=[],length=0
+function put(chunk){parts.push(chunk);length+=chunk.length}
+function obj(id){offsets[id]=length;put(id+' 0 obj\n')}
+function end(){put('endobj\n')}
+put('%PDF-1.4\n')
+obj(1);put('<< /Type /Catalog /Pages 2 0 R >>\n');end()
+obj(2);put('<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>\n');end()
+for(let [i,rows] of pages.entries()){
+rect(0,0,595,842,'#fff');rect(30,27,5,48,'#087d76')
+font(19,true);txt((demo?'Пример · ':'')+'График смен',45,43,'#192e42')
+font(12,true);txt(title,45,68,'#08736a',515)
+font(10);txt(dates,30,98,'#33485b');txt(summary,330,98,'#33485b',232)
+rect(30,117,535,27,'#116c65')
+let x=30;font(10,true)
+columns.forEach((v,j)=>{txt(v,x+6,134,'#fff',widths[j]-12);x+=widths[j]})
+font(10)
+for(let row of rows){
+if(row.i%2)rect(30,row.y,535,row.height,'#edf5f5')
+x=30;row.cells.forEach((cell,j)=>{cell.forEach((v,k)=>txt(v,x+6,row.y+16+13*k,'#163144',widths[j]-12));x+=widths[j]})
+rect(30,row.y+row.height-.5,535,.5,'#d6e3e5')
+}
+rect(30,801,535,1,'#c6d6dc');font(9);txt('Смена   /   Время по Минску',30,818,'#52677a');txt((i+1)+' / '+pages.length,514,818,'#52677a',51)
+let url=canvas.toDataURL('image/jpeg',.94)
+if(!url.startsWith('data:image/jpeg;'))throw Error()
+let bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)),id=3+3*i
+obj(id);put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Img '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>\n');end()
+obj(id+1);put('<< /Type /XObject /Subtype /Image /Width 1785 /Height 2526 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');put(bytes);put('\nendstream\n');end()
+let stream='q 595 0 0 842 0 0 cm /Img Do Q\n'
+obj(id+2);put('<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream\n');end()
+}
+let start=length
+put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+for(let i=1;i<offsets.length;i++)put(String(offsets[i]).padStart(10,'0')+' 00000 n \n')
+put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n')
+return new Blob(parts,{type:'application/pdf'})
 }
 window.onbeforeprint=prepare
 init();draw()
