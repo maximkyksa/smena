@@ -231,16 +231,41 @@ return {merged,from,to,scope,title,dates,columns,body,summary:'Смен: '+body.
 function printing(){
 let from=first(selected),to=add(next(selected),-1)
 let group=(names,k,label)=>names.length?'<optgroup label="'+label+'">'+names.map((n,i)=>'<option value="'+k+i+'">'+esc(n)+'</option>').join('')+'</optgroup>':''
-popup('Календарь в PDF','<p class="muted">А4 · Альбомная ориентация. Каждый месяц со сменами начинается с новой страницы.</p><label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Выбранный месяц</button></div><p id="pdfCount" class="muted"></p><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
+popup('Календарь в PDF','<p class="muted">А4 · Альбомная ориентация</p><label>Чей график<select id="scope"><option value="0">Врачи и ассистенты</option><option value="1">Только врачи</option><option value="2">Только ассистенты</option>'+group(db.docs,'v','Отдельный врач')+group(db.aids,'h','Отдельный ассистент')+'</select></label><div class="row"><label>С<input type="date" id="fromDate" required value="'+from+'"></label><label>По включительно<input type="date" id="toDate" required value="'+to+'"></label></div><div class="row"><button type="button" id="allDates">За всё время</button><button type="button" id="resetDates">Выбранный месяц</button></div><p id="pdfCount" class="muted"></p><button type="button" id="sharePDF" class="primary" style="width:100%">Поделиться PDF</button><p class="muted" id="shareTip">Выберите мессенджер или «Сохранить в Файлы». Отправляйте сам PDF, ссылка blob: работает только в вашем браузере.</p><button type="button" id="toPrinter">Печать на принтере</button>',()=>{
 let result=getData()
 if(!result)return
 try{
-let blob=makePDF(result),link=document.createElement('a'),url=URL.createObjectURL(blob)
-link.href=url;link.download='График '+result.title.replace(/[^а-яёА-ЯЁa-zA-Z0-9 -]/g,' ')+' '+$('fromDate').value+'_'+$('toDate').value+'.pdf'
+let file=pdfFile(result),link=document.createElement('a'),url=URL.createObjectURL(file)
+link.href=url;link.download=file.name
 document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);modal.close()
 }catch(e){fail('Не удалось сформировать PDF. Попробуйте выбрать меньший период или воспользоваться печатью.')}
 },'Скачать PDF')
 $('scope').value=String(role)
+function pdfFile(result){
+let name='График '+result.title.replace(/[^а-яёА-ЯЁa-zA-Z0-9 -]/g,' ').replace(/ +/g,' ').trim()+' '+result.from+'_'+result.to+'.pdf'
+return new File([makePDF(result)],name,{type:'application/pdf'})
+}
+const shareButton=$('sharePDF'),tip=$('shareTip')
+const fallback='Нажмите «Скачать PDF», затем в мессенджере выберите «Файл» и прикрепите документ из загрузок. На iPhone откройте сайт в Safari, если кнопка отправки недоступна.'
+function canSend(file){
+try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch{return false}
+}
+if(!canSend(new File(['%PDF-1.4'],'schedule.pdf',{type:'application/pdf'}))){
+shareButton.hidden=true;tip.textContent=fallback
+}
+shareButton.onclick=async()=>{
+let result=getData()
+if(!result)return
+shareButton.disabled=true
+try{
+let file=pdfFile(result)
+if(!canSend(file)){tip.textContent=fallback;return}
+await navigator.share({files:[file]})
+if(shareButton.isConnected)modal.close()
+}catch(e){
+if(e.name!=='AbortError')tip.textContent=fallback
+}finally{shareButton.disabled=false}
+}
 function getData(){
 let a=$('fromDate').value,b=$('toDate').value
 fail('');$('pdfCount').textContent=''
